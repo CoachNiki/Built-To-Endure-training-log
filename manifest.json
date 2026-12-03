@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0e10",
-  "theme_color": "#0d0e10",
+  "background_color": "#0e1219",
+  "theme_color": "#0e1219",
   "icons": [
     {
       "src": "apple-touch-icon.png",
