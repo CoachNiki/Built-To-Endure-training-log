@@ -22,7 +22,7 @@
 .ex-group{border:1.5px solid var(--pine);border-radius:var(--radius);padding:6px 10px 2px;margin:8px 0;background:var(--bg-panel);}
 .ex-group-head{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--pine);font-weight:700;margin-bottom:4px;}
 .ex-group .ex-row{border-bottom:1px dotted var(--line);}
-.group-head-row td{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--pine);font-weight:700;background:var(--bg-panel);padding:6px 10px;}.ex-name{font-weight:600;}.ex-meta{font-family:var(--font-mono);color:var(--ink-soft);font-size:13px;}.ex-notes{font-size:12px;color:var(--ink-soft);margin-top:2px;}.log-panel{padding:8px 12px;border-top:1px solid var(--line);background:var(--bg-panel);}.log-row{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;min-width:0;}.rpe-scale{display:flex;gap:4px;flex:1 1 200px;min-width:0;max-width:100%;}.rpe-btn{flex:1 1 0;min-width:0;width:auto;max-width:32px;height:26px;border-radius:50%;border:1.5px solid var(--ink-soft);background:var(--white);font-family:var(--font-mono);font-size:11px;cursor:pointer;color:var(--ink-soft);}.rpe-btn.sel{background:var(--amber);border-color:var(--amber);color:var(--white);font-weight:700;}
+.group-head-row td{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--pine);font-weight:700;background:var(--bg-panel);padding:6px 10px;}.ex-name{font-weight:600;}.ex-meta{font-family:var(--font-mono);color:var(--ink-soft);font-size:13px;}.ex-notes{font-size:12px;color:var(--ink-soft);margin-top:2px;}.ex-demo{display:inline-block;margin-top:3px;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--pine);text-decoration:none;padding:2px 0;}.ex-demo:hover{text-decoration:underline;}.log-panel{padding:8px 12px;border-top:1px solid var(--line);background:var(--bg-panel);}.log-row{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;min-width:0;}.rpe-scale{display:flex;gap:4px;flex:1 1 200px;min-width:0;max-width:100%;}.rpe-btn{flex:1 1 0;min-width:0;width:auto;max-width:32px;height:26px;border-radius:50%;border:1.5px solid var(--ink-soft);background:var(--white);font-family:var(--font-mono);font-size:11px;cursor:pointer;color:var(--ink-soft);}.rpe-btn.sel{background:var(--amber);border-color:var(--amber);color:var(--white);font-weight:700;}
 .feel-scale{display:flex;gap:6px;flex:1 1 180px;min-width:0;max-width:100%;}
 .feel-btn{flex:1 1 0;min-width:0;width:auto;max-width:40px;height:40px;border-radius:50%;border:1.5px solid var(--ink-soft);background:var(--white);font-family:var(--font-mono);font-size:14px;cursor:pointer;color:var(--ink-soft);}
 .feel-btn.sel{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700;}
@@ -1031,6 +1031,7 @@ function clientExerciseRows(exercises, actuals, dayAbbr){
             <div>
               <div class="ex-name">${escapeHtml(ex.name)}</div>
               ${ex.notes ? `<div class="ex-notes">${escapeHtml(ex.notes)}</div>` : ''}
+              ${ex.link ? `<a class="ex-demo" href="${escapeAttr(ex.link)}" target="_blank" rel="noopener">\u25b6 Watch demo</a>` : ''}
             </div>
             <div class="ex-meta">${escapeHtml(ex.sets)}${ex.sets&&ex.reps?' × ':''}${escapeHtml(ex.reps)}</div>
           </div>
@@ -1045,6 +1046,7 @@ function readOnlyExerciseRows(exercises){
             <div>
               <div class="ex-name">${escapeHtml(ex.name)}</div>
               ${ex.notes ? `<div class="ex-notes">${escapeHtml(ex.notes)}</div>` : ''}
+              ${ex.link ? `<a class="ex-demo" href="${escapeAttr(ex.link)}" target="_blank" rel="noopener">\u25b6 Watch demo</a>` : ''}
             </div>
             <div class="ex-meta">${escapeHtml(ex.sets)}${ex.sets&&ex.reps?' × ':''}${escapeHtml(ex.reps)}</div>
           </div>`).join('');
