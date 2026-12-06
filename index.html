@@ -154,6 +154,17 @@ header.top{padding-top:calc(16px + env(safe-area-inset-top,0px));}
 }
 .client-item:hover{background:#2a3850;}
 input[type="date"]{color-scheme:dark;}
+/* --- iOS focus-scroll fix (Dec 6, 2026) ---
+   Tapping an input jumped the page to the bottom so she couldn't see what
+   she was typing. overflow-x:hidden on html/body/.app turns them into
+   scroll containers, which breaks iOS Safari's scroll-focused-input-into-
+   view math when the keyboard opens. overflow-x:clip blocks horizontal
+   scroll WITHOUT creating a scroll container. The grid min-width:0 rules
+   are the real anti-blowout fix; this is just the safety net.
+   scroll-margin gives the focused field breathing room when iOS scrolls
+   it into view. */
+html,body,.app{overflow-x:clip;}
+input,textarea{scroll-margin-top:90px;scroll-margin-bottom:140px;}
 ::-webkit-calendar-picker-indicator{filter:invert(1);}
 </style>
 </head>
@@ -1570,6 +1581,25 @@ window.addEventListener('unhandledrejection', (e)=>{
   const root = document.getElementById('root');
   const msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
   if(root) root.insertAdjacentHTML('afterbegin', `<div style="background:#FBEAEA; border:1px solid #A24B33; color:#A24B33; padding:10px 14px; font-family:'IBM Plex Mono',monospace; font-size:12px; margin:10px;">Something broke: ${msg}</div>`);
+});
+
+/* iOS focus-scroll guard (Dec 6, 2026): if the keyboard opening leaves the
+   tapped field outside the visible area, center it. Conservative — only
+   acts when the field is actually off-screen, so it never fights iOS's own
+   scroll when that works. */
+document.addEventListener('focusin', (e)=>{
+  const el = e.target;
+  if(!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+  setTimeout(()=>{
+    if(document.activeElement !== el) return;
+    const vv = window.visualViewport;
+    const viewH = vv ? vv.height : window.innerHeight;
+    const viewTop = vv ? vv.offsetTop : 0;
+    const r = el.getBoundingClientRect();
+    if(r.top < viewTop + 8 || r.bottom > viewTop + viewH - 8){
+      el.scrollIntoView({block:'center', behavior:'smooth'});
+    }
+  }, 350);
 });
 
 render();
