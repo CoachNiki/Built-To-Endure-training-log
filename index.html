@@ -384,6 +384,29 @@ async function loadProgram(clientId){
   state.programCache[clientId] = prog;
   return prog;
 }
+// Copies plan weeks only, never logs. Weeks the target already has under the same dates are replaced.
+async function copyPlan(fromId, toId){
+  const raw = await safeGet(`bte:program:${fromId}`);
+  const source = raw ? parseStored(raw) : null;
+  const weeks = Object.entries((source && source.weeks) || {}).filter(([,w])=>Object.values(w.days||{}).some(d=>d.title || (d.exercises||[]).length));
+  if(!weeks.length) throw new Error('That client has no plan to copy');
+  const targetRaw = await safeGet(`bte:program:${toId}`);
+  const target = targetRaw ? parseStored(targetRaw) : {weeks:{}};
+  target.weeks = {...(target.weeks||{}), ...Object.fromEntries(weeks)};
+  await safeSet(`bte:program:${toId}`, JSON.stringify(target));
+  delete state.programCache[toId];
+  delete state.dirtyWeeks[toId];
+  return weeks.length;
+}
+function randomPin(){
+  const used = state.clients.map(c=>c.pin);
+  let pin;
+  do{ pin = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000); }while(used.includes(pin));
+  return pin;
+}
+function planOptions(exceptId){
+  return state.clients.filter(c=>c.id!==exceptId).map(c=>`<option value="${escapeAttr(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+}
 function markWeekEdited(clientId, weekKey){
   (state.dirtyWeeks[clientId] = state.dirtyWeeks[clientId] || new Set()).add(weekKey);
 }
@@ -458,7 +481,7 @@ function parseImportText(text){
       const parts = line.slice(1).split('|').map(p=>p.trim());
       const name = parts[0];
       if(!name){ warnings.push(`Line ${idx+1}: exercise missing a name — skipped`); return; }
-      weeksParsed[currentWeek].days[currentDay].exercises.push({id:uid(), name, sets:parts[1]||'', reps:parts[2]||'', notes:parts[3]||''});
+      weeksParsed[currentWeek].days[currentDay].exercises.push({id:uid(), name, sets:parts[1]||'', reps:parts[2]||'', notes:parts[3]||'', group:parts[4]||''});
       return;
     }
 
@@ -772,7 +795,11 @@ function renderAddClientModal(){
         <label>Name</label>
         <input id="newClientName" placeholder="Client name">
         <label>PIN (they'll use this to sign in)</label>
-        <input id="newClientPin" placeholder="e.g. 1006" inputmode="numeric">
+        <input id="newClientPin" value="${randomPin()}" inputmode="numeric">
+        <label>Start with a copy of this plan</label>
+        <select id="newClientPlan" style="width:100%; padding:10px; font-size:16px; border:1px solid var(--line); border-radius:var(--radius); background:var(--bg); color:var(--ink);">
+          <option value="">No plan yet</option>${planOptions()}
+        </select>
         <label>Modifications / notes (always shown to you as a reminder)</label>
         <textarea id="newClientMods" placeholder="e.g. no overhead pressing, watch left knee..."></textarea>
         <div class="modal-actions">
@@ -871,7 +898,14 @@ function renderCoachPanel(client, week, weekKey, log){
 function renderImportPanel(client){
   return `
     <h2 style="font-family:var(--font-display); font-size:20px; text-transform:uppercase; margin-top:0;">Import Plan — ${client.name}</h2>
-    <p style="font-size:13px; color:var(--ink-soft); max-width:640px;">Paste a multi-week build-out below. One block per week, starting each with <code>WEEK 1</code>, <code>WEEK 2</code>, etc. Inside each week, start a day with <code>Mon: Title</code> and list exercises under it as <code>- Name | Sets | Reps or Time | Notes</code>. Blank line between weeks is fine.</p>
+    ${state.clients.length > 1 ? `
+      <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin:12px 0 4px;">Copy a plan from another client</label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="copyPlanFrom" style="flex:1 1 160px; max-width:280px; padding:8px; font-size:16px; border:1px solid var(--line); border-radius:var(--radius); background:var(--bg); color:var(--ink);"><option value="">Choose a client</option>${planOptions(client.id)}</select>
+        <button class="btn" id="copyPlanBtn">Copy plan to ${escapeHtml(client.name)}</button>
+      </div>
+      <p style="font-size:12px; color:var(--ink-soft); max-width:640px;">Replaces ${escapeHtml(client.name)}'s plan for the same weeks. Logs are never copied or changed.</p>` : ''}
+    <p style="font-size:13px; color:var(--ink-soft); max-width:640px;">Paste a multi-week build-out below. One block per week, starting each with <code>WEEK 1</code>, <code>WEEK 2</code>, etc. Inside each week, start a day with <code>Mon: Title</code> and list exercises under it as <code>- Name | Sets | Reps or Time | Notes | Group</code> (notes and group are optional). Blank line between weeks is fine.</p>
     <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin:12px 0 4px;">Week 1 starts on (Monday)</label>
     <input type="date" id="importStartDate" style="padding:8px; border:1px solid var(--line); border-radius:var(--radius); font-family:var(--font-mono);" value="${state.importStartDate || ''}">
     <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin:14px 0 4px;">Plan text</label>
@@ -1266,7 +1300,11 @@ function wireEvents(client, program, weekKey, log){
       const mods = root.querySelector('#newClientMods').value.trim();
       if(!name || !pin) return;
       const newClient = {id: uid(), name, color:'#2C5F5A', pin, mods};
-      const ok = await saveWith(e.target, ()=>updateClients(list=>[...list, newClient]));
+      const planFrom = root.querySelector('#newClientPlan').value;
+      const ok = await saveWith(e.target, async ()=>{
+        if(planFrom) await copyPlan(planFrom, newClient.id); // plan first, so nobody is added without it
+        await updateClients(list=>[...list, newClient]);
+      });
       if(!ok) return;
       state.selectedClientId = newClient.id;
       state.showAddClient = false;
@@ -1386,6 +1424,16 @@ function wireEvents(client, program, weekKey, log){
       if(!weeks.length) warnings.push('No weeks found — check the formatting against the example.');
       state.importPreview = {weeks, warnings};
       render();
+    };
+
+    const copyPlanBtn = root.querySelector('#copyPlanBtn');
+    if(copyPlanBtn) copyPlanBtn.onclick = async ()=>{
+      const from = root.querySelector('#copyPlanFrom').value;
+      if(!from){ flashStatus('Choose a client first'); return; }
+      let count = 0;
+      if(!await saveWith(copyPlanBtn, async ()=>{ count = await copyPlan(from, client.id); }, 'Not copied, try again')) return;
+      await render();
+      flashStatus(`Copied ${count} weeks ✓`);
     };
 
     const commitImportBtn = root.querySelector('#commitImportBtn');
