@@ -269,13 +269,13 @@ function getWeekKey(offset){
   d.setDate(d.getDate() + offset*7);
   return isoWeekKeyForDate(d);
 }
+// Standard ISO week: Monday start, numbered by the year its Thursday falls in.
+// Plans are stored under these keys, so Jan 4, 2027 must be 2027-W01.
 function isoWeekKeyForDate(inputDate){
   const d = new Date(inputDate);
-  const day = d.getDay() || 7;
-  d.setDate(d.getDate() - day + 1);
-  const year = d.getFullYear();
-  const jan1 = new Date(year,0,1);
-  const week = Math.ceil((((d - jan1) / 86400000) + jan1.getDay() + 1) / 7);
+  const thursday = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + 4 - (d.getDay() || 7)));
+  const year = thursday.getUTCFullYear();
+  const week = Math.floor((thursday - Date.UTC(year,0,1)) / 86400000 / 7) + 1;
   return `${year}-W${String(week).padStart(2,'0')}`;
 }
 function localISODate(d){
@@ -314,16 +314,9 @@ function mondayOfOffset(offset){
   return d;
 }
 function mondayFromWeekKey(weekKey){
-  const [yearStr, weekStr] = weekKey.split('-W');
-  const year = parseInt(yearStr);
-  const weekNum = parseInt(weekStr);
-  const jan1 = new Date(year,0,1);
-  const jan1Day = jan1.getDay() || 7;
-  const firstMonday = new Date(jan1);
-  firstMonday.setDate(jan1.getDate() + (jan1Day===1?0:8-jan1Day));
-  const target = new Date(firstMonday);
-  target.setDate(firstMonday.getDate() + (weekNum-1)*7);
-  return target;
+  const [year, week] = weekKey.split('-W').map(Number);
+  const jan4 = new Date(year,0,4); // always in week 1
+  return new Date(year, 0, 4 - ((jan4.getDay() || 7) - 1) + (week-1)*7);
 }
 function mondayForWeek(weekKey, weekObj, fallbackOffset){
   if(weekObj && weekObj.weekStart) return new Date(weekObj.weekStart + 'T00:00:00');
