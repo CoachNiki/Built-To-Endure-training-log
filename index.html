@@ -551,6 +551,125 @@ function emptyWeek(mondayDate){
 }
 function emptyExercise(){ return {id:uid(), name:'', sets:'', reps:'', notes:'', group:''}; }
 
+/* ---------- Drafts to approve ----------
+   A link ending in #draft=... carries a proposed plan. The part after # never
+   leaves the phone. Nothing is saved until the signed-in coach taps Approve.
+   Shape: {to: clientId, name, weeks: [{start: 'YYYY-MM-DD' (a Monday),
+           days: {Mon: [title, [[name, sets, reps, notes, group, link], ...]]}}]}
+   Only the days listed are changed. */
+async function readDraftLink(){
+  const m = location.hash.match(/^#draft=([\w-]+)$/);
+  if(!m) return;
+  try{
+    const bytes = Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
+    const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    state.draft = checkDraft(JSON.parse(text));
+    state.draftError = '';
+  }catch(e){
+    console.error(e);
+    state.draft = null;
+    state.draftError = 'This draft link is incomplete or damaged. Ask for a new one.';
+  }
+  if(state.role !== 'coach') state.role = 'coach-pending';
+}
+function checkDraft(d){
+  const str = v => typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '';
+  if(!d || !str(d.to) || !Array.isArray(d.weeks) || !d.weeks.length) throw new Error('Not a draft');
+  return {to: str(d.to), name: str(d.name), weeks: d.weeks.map(w=>{
+    const monday = new Date(w.start + 'T00:00:00');
+    if(!/^\d{4}-\d\d-\d\d$/.test(w.start) || monday.getDay() !== 1) throw new Error('Week must start on a Monday');
+    const days = {};
+    DAYS.forEach(a=>{
+      if(!Array.isArray(w.days && w.days[a])) return;
+      const [title, list] = w.days[a];
+      days[a] = {title: str(title), exercises: (list||[]).map(x=>{
+        const [name, sets, reps, notes, group, link] = x.map(str);
+        return {name, sets: sets||'', reps: reps||'', notes: notes||'', group: group||'', ...(/^https:\/\//.test(link||'') ? {link} : {})};
+      })};
+    });
+    if(!Object.keys(days).length) throw new Error('Empty week');
+    return {start: w.start, key: isoWeekKeyForDate(monday), days};
+  })};
+}
+function closeDraft(){
+  state.draft = null;
+  state.draftError = '';
+  history.replaceState(null, '', location.pathname + location.search);
+}
+async function approveDraft(draft){
+  const raw = await safeGet(`bte:program:${draft.to}`);
+  const prog = raw ? parseStored(raw) : {weeks:{}};
+  if(!prog.weeks) prog.weeks = {};
+  const links = {}; // keep demo links already used for the same exercise
+  Object.values(prog.weeks).forEach(w=>Object.values(w.days||{}).forEach(d=>(d.exercises||[]).forEach(e=>{ if(e.link) links[e.name] = e.link; })));
+  draft.weeks.forEach(w=>{
+    const week = prog.weeks[w.key] || emptyWeek(null);
+    week.weekStart = w.start;
+    Object.entries(w.days).forEach(([a, day])=>{
+      const old = ((week.days[a] && week.days[a].exercises) || []).slice();
+      week.days[a] = {title: day.title, exercises: day.exercises.map(e=>{
+        // the same exercise keeps its id, so anything already logged for it stays attached
+        const i = old.findIndex(o=>o.name === e.name && o.id);
+        const id = i >= 0 ? old.splice(i,1)[0].id : uid();
+        return {...(links[e.name] ? {link: links[e.name]} : {}), ...e, id};
+      })};
+    });
+    prog.weeks[w.key] = week;
+  });
+  await safeSet(`bte:program:${draft.to}`, JSON.stringify(prog));
+  delete state.programCache[draft.to];
+  delete state.dirtyWeeks[draft.to];
+}
+async function renderDraftReview(root){
+  const draft = state.draft;
+  const client = draft && state.clients.find(c=>c.id === draft.to);
+  const shell = inner => `
+    <div class="app">
+      <header class="top"><div class="brand"><span class="mark">Built to Endure</span><span class="tag">Training Log</span></div></header>
+      <main class="panel" style="max-width:640px; margin:0 auto;">${inner}</main>
+    </div>`;
+  if(!client){
+    root.innerHTML = shell(`<h2>Can't open this draft</h2><p style="color:var(--ink-soft);">${escapeHtml(state.draftError || `${draft.name || 'This person'} isn't in your client list yet. Add them first, then ask for a new link.`)}</p><button class="btn" id="draftClose">Go to my clients</button>`);
+    root.querySelector('#draftClose').onclick = ()=>{ closeDraft(); render(); };
+    return;
+  }
+  const program = await loadProgram(client.id);
+  const now = getWeekKey(getClientWeekOffset(state.settings));
+  const fmt = d => d.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'});
+  const dayHtml = (w, a) => {
+    const d = new Date(w.start + 'T00:00:00'); d.setDate(d.getDate() + DAYS.indexOf(a));
+    const current = program.weeks[w.key] && program.weeks[w.key].days[a];
+    const replaces = current && (current.title || (current.exercises||[]).length);
+    const day = w.days[a];
+    return `
+      <div class="day-block">
+        <div class="db-head"><div><div class="db-day">${fmt(d)}${replaces ? ` · replaces ${escapeHtml(current.title || 'what is there now')}` : ''}</div><h4>${escapeHtml(day.title || 'Cleared')}</h4></div></div>
+        <div class="db-body">${day.exercises.length ? readOnlyExerciseRows(day.exercises) : '<div class="empty">Nothing planned this day.</div>'}</div>
+      </div>`;
+  };
+  root.innerHTML = shell(`
+    <h2 style="font-family:var(--font-display); text-transform:uppercase; margin:0 0 4px;">Draft for ${escapeHtml(client.name)}</h2>
+    <p style="font-size:14px; color:var(--ink-soft); margin:0 0 14px;">Nothing is saved until you approve it.${draft.weeks.some(w=>w.key <= now) ? ` ${escapeHtml(client.name)} will see changes to the current week right away.` : ' It shows up when that week opens.'} Days not listed here stay as they are.</p>
+    ${client.mods ? `<div class="modline"><span class="ico">!</span><div style="font-size:13px;">${escapeHtml(client.mods)}</div></div>` : ''}
+    ${draft.weeks.map(w=>`${draft.weeks.length > 1 ? `<h3 style="font-family:var(--font-display); text-transform:uppercase;">Week of ${fmt(new Date(w.start + 'T00:00:00'))}</h3>` : ''}${DAYS.filter(a=>w.days[a]).map(a=>dayHtml(w,a)).join('')}`).join('')}
+    <div style="position:sticky; bottom:0; display:flex; gap:10px; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--bg);">
+      <button class="btn ghost" id="draftClose" style="flex:1; padding:13px;">Not now</button>
+      <button class="btn primary" id="draftApprove" style="flex:2; padding:13px;">Approve and load</button>
+    </div>
+    <div class="status-msg" id="statusMsg"></div>`);
+  root.querySelector('#draftClose').onclick = ()=>{ closeDraft(); render(); };
+  root.querySelector('#draftApprove').onclick = async (e)=>{
+    if(!await saveWith(e.target, ()=>approveDraft(draft))) return;
+    closeDraft();
+    state.selectedClientId = client.id;
+    state.activeTab = 'week';
+    state.weekOffset = Math.round((new Date(draft.weeks[0].start + 'T00:00:00') - mondayOfOffset(0)) / 604800000);
+    await render();
+    window.scrollTo(0,0);
+    flashStatus(`Loaded for ${client.name} ✓`);
+  };
+}
+
 function resetSession(){
   sessionToken = null;
   Object.assign(state, {role:null, selectedClientId:null, activeTab:'week', weekOffset:0, openDay:null, pastWeekView:null, clients:[], logCache:{}, programCache:{}, dirtyWeeks:{}, settingsLoaded:false, lastSeenLoaded:false, coachPinError:'', loginError:''});
@@ -638,7 +757,7 @@ async function renderScreen(){
         </header>
         <div class="who-picker">
           <h2>Coach Access</h2>
-          <p style="color:var(--ink-soft); font-size:13px; margin-top:-6px;">Enter your coach passcode.</p>
+          <p style="color:var(--ink-soft); font-size:13px; margin-top:-6px;">${state.draft ? 'Sign in to review the draft' + (state.draft.name ? ' for ' + escapeHtml(state.draft.name) : '') + '.' : 'Enter your coach passcode.'}</p>
           <form id="coachPinForm" style="max-width:240px; margin:20px auto 0;" onsubmit="return false;">
             <input id="coachPinInput" type="password" autocomplete="current-password" style="width:100%; padding:10px; border:1.5px solid var(--ink); border-radius:var(--radius); font-family:var(--font-mono); font-size:16px; text-align:center; letter-spacing:3px; margin-bottom:10px;" placeholder="••••">
             ${state.coachPinError ? `<div style="color:var(--clay); font-family:var(--font-mono); font-size:12px; margin-bottom:10px;">${state.coachPinError}</div>` : ''}
@@ -723,6 +842,8 @@ async function renderScreen(){
   if(state.role === 'client'){
     state.weekOffset = getClientWeekOffset(state.settings);
   }
+
+  if(state.role === 'coach' && (state.draft || state.draftError)) return renderDraftReview(root);
 
   const client = state.clients.find(c=>c.id===state.selectedClientId);
   const weekKey = getWeekKey(state.weekOffset);
@@ -1645,7 +1766,8 @@ document.addEventListener('focusin', (e)=>{
   }, 350);
 });
 
-render();
+window.addEventListener('hashchange', ()=>readDraftLink().then(render));
+readDraftLink().then(render);
 </script>
 </body>
 </html>
