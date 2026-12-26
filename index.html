@@ -257,7 +257,6 @@ let state = {
   showSettings: false,
   importText: '',
   importStartDate: '',
-  importPreview: null,
   pastWeekView: null,
   openDay: null,
 };
@@ -454,71 +453,110 @@ const DAY_LOOKUP = {
   sun:'Sun', sunday:'Sun'
 };
 
-function parseImportText(text){
-  const lines = text.split('\n');
-  const weeksParsed = {};
-  let currentWeek = null;
-  let currentDay = null;
-  const warnings = [];
-
-  lines.forEach((raw, idx)=>{
-    const line = raw.trim();
-    if(!line) return;
-
-    const weekMatch = line.match(/^WEEK\s+(\d+)/i);
-    if(weekMatch){
-      currentWeek = parseInt(weekMatch[1]);
-      if(!weeksParsed[currentWeek]) weeksParsed[currentWeek] = {days:{}};
-      currentDay = null;
-      return;
-    }
-
-    if(line.startsWith('-')){
-      if(currentWeek===null || currentDay===null){
-        warnings.push(`Line ${idx+1}: exercise listed before a WEEK/day header — skipped ("${line.slice(0,40)}")`);
-        return;
-      }
-      const parts = line.slice(1).split('|').map(p=>p.trim());
-      const name = parts[0];
-      if(!name){ warnings.push(`Line ${idx+1}: exercise missing a name — skipped`); return; }
-      weeksParsed[currentWeek].days[currentDay].exercises.push({id:uid(), name, sets:parts[1]||'', reps:parts[2]||'', notes:parts[3]||'', group:parts[4]||''});
-      return;
-    }
-
-    const dayMatch = line.match(/^([A-Za-z]+):\s*(.*)$/);
-    if(dayMatch && DAY_LOOKUP[dayMatch[1].toLowerCase()]){
-      const key = DAY_LOOKUP[dayMatch[1].toLowerCase()];
-      if(currentWeek===null){
-        warnings.push(`Line ${idx+1}: day listed before a WEEK header — skipped ("${line.slice(0,40)}")`);
-        return;
-      }
-      currentDay = key;
-      weeksParsed[currentWeek].days[key] = {title: dayMatch[2].trim(), exercises:[]};
-      return;
-    }
-
-    warnings.push(`Line ${idx+1}: not recognized — skipped ("${line.slice(0,40)}")`);
-  });
-
-  return {weeksParsed, warnings};
+// "2026-12-28", "Dec 28", "Dec 28, 2026" or "12/28/2026". With no year, the closest one is used.
+function parsePlanDate(text){
+  const t = text.trim().replace(/^(mon(day)?),?\s+/i, '').replace(/(\d)(st|nd|rd|th)\b/i, '$1');
+  let y, m, d, x;
+  if((x = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) [y, m, d] = [+x[1], +x[2], +x[3]];
+  else if((x = t.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/))) [m, d, y] = [+x[1], +x[2], x[3] ? +x[3] : 0];
+  else if((x = t.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?/))){
+    m = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(x[1].toLowerCase()) + 1;
+    d = +x[2]; y = x[3] ? +x[3] : 0;
+  }
+  if(!m || !d) return null;
+  if(y && y < 100) y += 2000;
+  if(!y){
+    const now = new Date();
+    y = [-1,0,1].map(k=>now.getFullYear()+k).sort((a,b)=>Math.abs(new Date(a,m-1,d)-now) - Math.abs(new Date(b,m-1,d)-now))[0];
+  }
+  const date = new Date(y, m-1, d);
+  return date.getMonth() === m-1 && date.getDate() === d ? date : null;
 }
 
-function buildImportedWeeks(weeksParsed, startDateStr){
-  if(!startDateStr) return null;
-  const startDate = new Date(startDateStr + 'T00:00:00');
-  const weekNums = Object.keys(weeksParsed).map(n=>parseInt(n)).sort((a,b)=>a-b);
-  const fmt = x=>x.toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  return weekNums.map(num=>{
-    const monday = new Date(startDate);
-    monday.setDate(startDate.getDate() + (num-1)*7);
-    const sunday = new Date(monday); sunday.setDate(monday.getDate()+6);
-    const weekKey = isoWeekKeyForDate(monday);
-    const fullWeek = emptyWeek(monday);
-    Object.keys(weeksParsed[num].days).forEach(dayAbbr=>{
-      fullWeek.days[dayAbbr] = weeksParsed[num].days[dayAbbr];
-    });
-    return {num, weekKey, label:`${fmt(monday)} – ${fmt(sunday)}`, dayCount:Object.keys(weeksParsed[num].days).length, weekData: fullWeek};
+/* Reads a written plan into a draft for the review screen. Layout:
+     CLIENT: Name
+     WEEK OF 2026-12-28
+     Mon: Title
+     - Exercise | sets | reps | notes | group | demo link
+   "WEEK 1", "WEEK 2" also work when a start date is given. */
+function readPlanText(text, client, startDateStr){
+  const notices = [];
+  const weeks = [];
+  let who = client, whoText = '', week = null, day = null;
+  text.split('\n').forEach(raw=>{
+    const line = raw.replace(/\*\*|`/g,'').replace(/^[\s#>]+/,'').trim();
+    if(!line || /^[-–—_*=]{3,}$/.test(line)) return;
+    let m;
+    if((m = line.match(/^client\s*:\s*(.+)$/i))){
+      if(whoText && whoText.toLowerCase() !== m[1].toLowerCase()) throw new Error('This has plans for more than one person. Load one person at a time.');
+      whoText = m[1];
+      const same = state.clients.filter(c=>c.name.trim().toLowerCase() === whoText.toLowerCase());
+      if(!same.length) throw new Error(`"${whoText}" isn't in your client list. Check the name matches exactly.`);
+      if(same.length > 1) throw new Error(`You have more than one client called "${whoText}". Remove the CLIENT line, open the right person, and use Import Plan there.`);
+      who = same[0];
+      return;
+    }
+    if((m = line.match(/^week\s+of\s*:?\s*(.+)$/i)) || (m = line.match(/^week\s+(\d+)\b/i))){
+      let date;
+      if(/^week\s+of/i.test(line)){
+        date = parsePlanDate(m[1]);
+        if(!date) throw new Error(`Couldn't read the date in "${line.slice(0,40)}".`);
+      } else {
+        if(!startDateStr) throw new Error('This plan has no dates. Add "WEEK OF" with the Monday\'s date, or fill in the start date.');
+        date = new Date(startDateStr + 'T00:00:00');
+        date.setDate(date.getDate() + (parseInt(m[1]) - 1) * 7);
+      }
+      const back = (date.getDay() + 6) % 7;
+      if(back){
+        notices.push(`${date.toLocaleDateString('en-US',{month:'short',day:'numeric'})} isn't a Monday, so this uses that week's Monday.`);
+        date.setDate(date.getDate() - back);
+      }
+      const start = localISODate(date);
+      week = weeks.find(w=>w.start === start);
+      if(!week){ week = {start, days:{}}; weeks.push(week); }
+      day = null;
+      return;
+    }
+    if((m = line.match(/^([A-Za-z]+)\s*:\s*(.*)$/)) && DAY_LOOKUP[m[1].toLowerCase()]){
+      if(!week) throw new Error('Add a "WEEK OF" line with the Monday\'s date above the first day.');
+      day = [m[2].trim(), []];
+      week.days[DAY_LOOKUP[m[1].toLowerCase()]] = day;
+      return;
+    }
+    if((m = line.match(/^[-•*–]\s*(.+)$/)) && day){
+      const parts = m[1].split('|').map(x=>x.trim());
+      const link = parts.slice(1).find(x=>/^https:\/\/\S+$/.test(x)) || '';
+      const [name, sets='', reps='', notes='', group=''] = parts.filter(x=>x !== link || !link);
+      if(name){ day[1].push([name, sets, reps, notes, group, link]); return; }
+    }
+    notices.push(`Skipped: "${line.slice(0,60)}"`);
   });
+  const filled = weeks.filter(w=>Object.keys(w.days).length);
+  if(!filled.length) throw new Error('No workouts found. Check that the plan follows the layout.');
+  if(!who) throw new Error('Add a "CLIENT:" line with the person\'s name.');
+  const draft = checkDraft({to: who.id, name: who.name, weeks: filled});
+  if(draft.weeks.some(w=>w.key < getWeekKey(0))) notices.push('Part of this plan is for a week that has already passed.');
+  return {...draft, notices};
+}
+
+// What the client was asked to do and what they logged, as text to paste into Muse.
+function logAsText(client, program, log, days){
+  const since = new Date(); since.setDate(since.getDate() - days);
+  const from = localISODate(since);
+  const names = {};
+  Object.values(program.weeks).forEach(w=>Object.values(w.days||{}).forEach(d=>(d.exercises||[]).forEach(e=>{ names[e.id] = `${e.name}${e.sets||e.reps ? ` (planned ${[e.sets,e.reps].filter(Boolean).join(' x ')})` : ''}`; })));
+  const sessions = (log.sessions||[]).filter(s=>s.date >= from).sort((a,b)=>a.date < b.date ? -1 : 1);
+  const lines = [`CLIENT: ${client.name}`, `Training log, last ${days} days`];
+  sessions.forEach(s=>{
+    lines.push('', `${s.date} ${s.day}: ${s.dayTitle || ''}`.trim());
+    lines.push([s.completed ? 'Completed' : 'Not completed', s.effort && `RPE ${s.effort}/10`, s.feel && `Feel ${s.feel}/5`, s.sleep && `Sleep ${s.sleep}/5`, s.readiness && `Body ${s.readiness}/5`, s.painFlag && 'PAIN / could not do something'].filter(Boolean).join(', '));
+    Object.entries(s.actuals||{}).forEach(([id, v])=>lines.push(`- ${names[id] || 'Exercise'}: ${v}`));
+    if(s.comment) lines.push(`Comment: ${s.comment}`);
+    if(s.noteForCoach) lines.push(`Note for coach: ${s.noteForCoach}`);
+    if(s.coachReply) lines.push(`Coach replied: ${s.coachReply}`);
+  });
+  if(!sessions.length) lines.push('', 'Nothing logged.');
+  return lines.join('\n');
 }
 
 async function exportAllData(){
@@ -591,6 +629,21 @@ function checkDraft(d){
     return {start: w.start, key: isoWeekKeyForDate(monday), days};
   })};
 }
+// Opens the review screen for the pasted text, or says what to fix.
+async function openPlanText(client){
+  try{
+    state.draft = readPlanText(state.importText, client, state.importStartDate);
+    state.importError = '';
+    await render();
+    window.scrollTo(0,0);
+  }catch(e){
+    state.importError = e.message;
+    state.activeTab = 'import';
+    await render();
+    const box = document.querySelector('#importError');
+    if(box) box.scrollIntoView({block:'center'});
+  }
+}
 function closeDraft(){
   state.draft = null;
   state.draftError = '';
@@ -650,6 +703,7 @@ async function renderDraftReview(root){
   root.innerHTML = shell(`
     <h2 style="font-family:var(--font-display); text-transform:uppercase; margin:0 0 4px;">Draft for ${escapeHtml(client.name)}</h2>
     <p style="font-size:14px; color:var(--ink-soft); margin:0 0 14px;">Nothing is saved until you approve it.${draft.weeks.some(w=>w.key <= now) ? ` ${escapeHtml(client.name)} will see changes to the current week right away.` : ' It shows up when that week opens.'} Days not listed here stay as they are.</p>
+    ${(draft.notices||[]).length ? `<div class="modline" style="border-color:var(--amber);"><span class="ico" style="color:var(--amber);">!</span><div style="font-size:13px;"><strong>Check this first</strong><br>${draft.notices.map(escapeHtml).join('<br>')}</div></div>` : ''}
     ${client.mods ? `<div class="modline"><span class="ico">!</span><div style="font-size:13px;">${escapeHtml(client.mods)}</div></div>` : ''}
     ${draft.weeks.map(w=>`${draft.weeks.length > 1 ? `<h3 style="font-family:var(--font-display); text-transform:uppercase;">Week of ${fmt(new Date(w.start + 'T00:00:00'))}</h3>` : ''}${DAYS.filter(a=>w.days[a]).map(a=>dayHtml(w,a)).join('')}`).join('')}
     <div style="position:sticky; bottom:0; display:flex; gap:10px; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--bg);">
@@ -661,6 +715,7 @@ async function renderDraftReview(root){
   root.querySelector('#draftApprove').onclick = async (e)=>{
     if(!await saveWith(e.target, ()=>approveDraft(draft))) return;
     closeDraft();
+    state.importText = '';
     state.selectedClientId = client.id;
     state.activeTab = 'week';
     state.weekOffset = Math.round((new Date(draft.weeks[0].start + 'T00:00:00') - mondayOfOffset(0)) / 604800000);
@@ -904,6 +959,7 @@ function renderRoster(){
           </span>
         </div>`;
       }).join('')}
+      <button class="btn primary" id="loadPlanBtn" style="width:100%; padding:12px; margin:8px 0;">Load a copied plan</button>
       <button class="add-client-btn" id="addClientBtn">+ Add client</button>
     </aside>`;
 }
@@ -982,6 +1038,7 @@ function renderCoachPanel(client, week, weekKey, log){
       ${DAYS.map(d => renderDayCard(d, week.days[d] || emptyDay(d))).join('')}
     ` : state.activeTab==='feedback' ? `
       <h2 style="font-family:var(--font-display); font-size:20px; text-transform:uppercase; margin-top:0;">Client Feedback — ${client.name}</h2>
+      <button class="btn" id="copyLogBtn" style="margin-bottom:14px;">Copy last 2 weeks for Muse</button>
       ${recentSessions.length ? recentSessions.map(s=>`
         <div class="feedback-item">
           <div class="fb-top">
@@ -1026,35 +1083,19 @@ function renderImportPanel(client){
         <button class="btn" id="copyPlanBtn">Copy plan to ${escapeHtml(client.name)}</button>
       </div>
       <p style="font-size:12px; color:var(--ink-soft); max-width:640px;">Replaces ${escapeHtml(client.name)}'s plan for the same weeks. Logs are never copied or changed.</p>` : ''}
-    <p style="font-size:13px; color:var(--ink-soft); max-width:640px;">Paste a multi-week build-out below. One block per week, starting each with <code>WEEK 1</code>, <code>WEEK 2</code>, etc. Inside each week, start a day with <code>Mon: Title</code> and list exercises under it as <code>- Name | Sets | Reps or Time | Notes | Group</code> (notes and group are optional). Blank line between weeks is fine.</p>
-    <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin:12px 0 4px;">Week 1 starts on (Monday)</label>
-    <input type="date" id="importStartDate" style="padding:8px; border:1px solid var(--line); border-radius:var(--radius); font-family:var(--font-mono);" value="${state.importStartDate || ''}">
-    <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin:14px 0 4px;">Plan text</label>
-    <textarea id="importText" placeholder="WEEK 1
-Mon: Easy Run
-- Easy Run | 1 | 4 mi | RPE 5-6
-Tue: Strength
-- Goblet Squat | 3 | 10
-- DB Row | 3 | 10 ea
-Wed: Rest
-
-WEEK 2
-Mon: Easy Run
-- Easy Run | 1 | 5 mi |" style="width:100%; min-height:260px; font-family:var(--font-mono); font-size:16px; padding:12px; border:1px solid var(--line); border-radius:var(--radius); resize:vertical;">${escapeHtml(state.importText||'')}</textarea>
-    <div style="margin-top:10px; display:flex; gap:8px;">
-      <button class="btn" id="parsePreviewBtn">Parse &amp; Preview</button>
-      ${state.importPreview ? `<button class="btn primary" id="commitImportBtn">Save All ${state.importPreview.weeks.length} Weeks</button>` : ''}
-    </div>
-    ${state.importPreview ? `
-      <div style="margin-top:16px;">
-        ${state.importPreview.warnings.length ? `<div class="modline" style="border-color:var(--clay); background:#FBEAEA;"><span class="ico" style="color:var(--clay);">!</span><div style="font-size:13px;">${state.importPreview.warnings.map(w=>escapeHtml(w)).join('<br>')}</div></div>` : ''}
-        ${state.importPreview.weeks.map(w=>`
-          <div class="feedback-item" style="border-left-color:var(--pine);">
-            <div class="fb-top"><span class="fb-day">Week ${w.num} — ${w.label}</span><span class="fb-date">${w.dayCount} day(s) programmed</span></div>
-          </div>
-        `).join('')}
-      </div>
-    ` : ''}
+    <label for="importText" style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin:20px 0 4px;">Paste a written plan</label>
+    <textarea id="importText" placeholder="CLIENT: ${escapeAttr(client.name)}
+WEEK OF ${localISODate(mondayOfOffset(1))}
+Mon: Strength
+- Goblet squat | 3 | 10 | Easy weight | Strength
+Tue: Rest" style="width:100%; min-height:220px; font-family:var(--font-mono); font-size:16px; padding:12px; border:1px solid var(--line); border-radius:var(--radius); resize:vertical; background:var(--bg); color:var(--ink);">${escapeHtml(state.importText||'')}</textarea>
+    <div id="importError" role="alert" style="color:var(--amber); font-size:14px; margin:8px 0;">${escapeHtml(state.importError||'')}</div>
+    <button class="btn primary" id="reviewPlanBtn" style="width:100%; max-width:420px; padding:13px;">Review plan</button>
+    <p style="font-size:12px; color:var(--ink-soft); max-width:640px;">Nothing is saved until you approve it on the next screen.</p>
+    <details style="font-size:13px; color:var(--ink-soft);"><summary style="cursor:pointer; padding:8px 0;">My plan says WEEK 1, WEEK 2 with no dates</summary>
+      <label for="importStartDate" style="display:block; margin:6px 0 4px;">Week 1 starts on (Monday)</label>
+      <input type="date" id="importStartDate" style="padding:8px; font-size:16px; border:1px solid var(--line); border-radius:var(--radius); font-family:var(--font-mono); background:var(--bg); color:var(--ink);" value="${state.importStartDate || ''}">
+    </details>
   `;
 }
 
@@ -1409,6 +1450,17 @@ function wireEvents(client, program, weekKey, log){
       render();
     };
   }
+  const loadPlanBtn = root.querySelector('#loadPlanBtn');
+  if(loadPlanBtn) loadPlanBtn.onclick = async ()=>{
+    let text = '';
+    try{ text = await navigator.clipboard.readText(); }catch(e){} // not allowed: paste by hand instead
+    state.importText = text;
+    if(text.trim()) return openPlanText(null);
+    state.importError = 'Paste your plan below, then tap Review plan.';
+    state.activeTab = 'import';
+    await render();
+    root.querySelector('#importText').scrollIntoView({block:'center'});
+  };
   const addBtn = root.querySelector('#addClientBtn');
   if(addBtn) addBtn.onclick = ()=>{ state.showAddClient = true; render(); };
   const modalBg = root.querySelector('#modalBg');
@@ -1436,6 +1488,7 @@ function wireEvents(client, program, weekKey, log){
   root.querySelectorAll('.tabs button').forEach(b=>{
     b.onclick = async ()=>{
       state.activeTab = b.dataset.tab;
+      state.importError = '';
       state.openDay = null;
       if(state.role==='coach' && b.dataset.tab==='feedback' && client){
         markSeen(client.id);
@@ -1533,18 +1586,17 @@ function wireEvents(client, program, weekKey, log){
     const importDateEl = root.querySelector('#importStartDate');
     if(importDateEl) importDateEl.oninput = ()=>{ state.importStartDate = importDateEl.value; };
 
-    const parsePreviewBtn = root.querySelector('#parsePreviewBtn');
-    if(parsePreviewBtn) parsePreviewBtn.onclick = ()=>{
-      const text = root.querySelector('#importText').value;
-      const startDateStr = root.querySelector('#importStartDate').value;
-      state.importText = text;
-      state.importStartDate = startDateStr;
-      if(!startDateStr){ flashStatus('Pick a start date first'); return; }
-      const {weeksParsed, warnings} = parseImportText(text);
-      const weeks = buildImportedWeeks(weeksParsed, startDateStr) || [];
-      if(!weeks.length) warnings.push('No weeks found — check the formatting against the example.');
-      state.importPreview = {weeks, warnings};
-      render();
+    const reviewPlanBtn = root.querySelector('#reviewPlanBtn');
+    if(reviewPlanBtn) reviewPlanBtn.onclick = ()=>{
+      state.importText = importTextEl.value;
+      state.importStartDate = importDateEl.value;
+      openPlanText(client);
+    };
+
+    const copyLogBtn = root.querySelector('#copyLogBtn');
+    if(copyLogBtn) copyLogBtn.onclick = async ()=>{
+      try{ await navigator.clipboard.writeText(logAsText(client, program, log, 14)); flashStatus('Copied ✓ Paste it into Muse'); copyLogBtn.textContent = 'Copied ✓'; }
+      catch(e){ copyLogBtn.textContent = 'Could not copy, try again'; }
     };
 
     const copyPlanBtn = root.querySelector('#copyPlanBtn');
@@ -1555,17 +1607,6 @@ function wireEvents(client, program, weekKey, log){
       if(!await saveWith(copyPlanBtn, async ()=>{ count = await copyPlan(from, client.id); }, 'Not copied, try again')) return;
       await render();
       flashStatus(`Copied ${count} weeks ✓`);
-    };
-
-    const commitImportBtn = root.querySelector('#commitImportBtn');
-    if(commitImportBtn) commitImportBtn.onclick = async ()=>{
-      state.importPreview.weeks.forEach(w=>{ program.weeks[w.weekKey] = w.weekData; markWeekEdited(client.id, w.weekKey); });
-      const count = state.importPreview.weeks.length;
-      if(!await saveWith(commitImportBtn, ()=>saveProgram(client.id))) return;
-      state.importPreview = null;
-      state.importText = '';
-      await render();
-      flashStatus(`Saved ${count} weeks ✓`);
     };
 
     const saveSettingsBtn = root.querySelector('#saveSettingsBtn');
