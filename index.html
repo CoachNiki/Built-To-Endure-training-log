@@ -255,6 +255,8 @@ let state = {
   lastSeen: {},
   lastSeenLoaded: false,
   showSettings: false,
+  drafts: null, // plans waiting for approval; null when the backend has no such list
+  draftKey: '',
   importText: '',
   importStartDate: '',
   pastWeekView: null,
@@ -629,6 +631,52 @@ function checkDraft(d){
     return {start: w.start, key: isoWeekKeyForDate(monday), days};
   })};
 }
+// The waiting list is extra: if it can't load, everything else still works.
+async function loadDrafts(){
+  try{
+    const data = await authed({action:'drafts'}, 1);
+    state.drafts = data.drafts; state.draftKey = data.key;
+  }catch(e){ if(e instanceof SignInError) throw e; }
+}
+async function removeDraft(id){
+  await authed({action:'removeDraft', id}, 2);
+  state.drafts = (state.drafts||[]).filter(d=>d.id !== id);
+}
+function draftSummary(d){
+  const line = re => ((d.text.match(re)||[])[1]||'').replace(/[*`]/g,'').trim();
+  const weeks = (d.text.match(/^\W*week\s+of\b.*$/gim)||[]);
+  const first = parsePlanDate(line(/^\W*week\s+of\s*:?\s*(.+)$/im));
+  return {
+    name: line(/^\W*client\s*:\s*(.+)$/im) || 'Unnamed',
+    weeks: (first ? `Week of ${first.toLocaleDateString('en-US',{month:'short',day:'numeric'})}` : 'No date') + (weeks.length > 1 ? ` + ${weeks.length-1} more` : ''),
+    sent: new Date(d.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+  };
+}
+function renderWaiting(){
+  if(!(state.drafts||[]).length) return '';
+  return `
+    <div style="border:1.5px solid var(--amber); border-radius:var(--radius); padding:10px; margin-bottom:14px;">
+      <h3 style="color:var(--amber); margin:0 0 8px;">Waiting for your OK</h3>
+      ${state.drafts.map(d=>{ const s = draftSummary(d); return `
+        <button data-waiting="${escapeAttr(d.id)}" style="display:block; width:100%; text-align:left; background:var(--bg-panel); border:1px solid var(--line); border-radius:var(--radius); color:var(--ink); padding:11px; margin-bottom:6px; cursor:pointer; font-family:var(--font-body);">
+          <strong style="font-size:15px;">${escapeHtml(s.name)}</strong><br><span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(s.weeks)} · sent ${escapeHtml(s.sent)}</span>
+        </button>`; }).join('')}
+    </div>`;
+}
+function museSetupText(){
+  return `${MUSE_GUIDE}
+
+SENDING PLANS TO MY APP
+When I say "send it", send the plan to my app yourself. Never send before I say so.
+- Make a real POST request to: ${APPS_SCRIPT_URL}
+- Content-Type: text/plain. Follow redirects.
+- Body, as valid JSON: {"action":"draft","key":"${state.draftKey}","text":"THE WHOLE PLAN, starting with CLIENT:"}
+- One person per request. Sending the same person and weeks again replaces the plan that was waiting.
+- {"ok":true} means it worked. Tell me it's waiting for my OK in the app. If you get anything else, tell me the exact reply and give me the plan in a code block instead.
+- The key is private. Never show it or put it in anything you write for me.
+- This only leaves a plan for me to review. You can't read or change anything in the app.`;
+}
+
 // Opens the review screen for the pasted text, or says what to fix.
 async function openPlanText(client){
   try{
@@ -647,6 +695,7 @@ async function openPlanText(client){
 function closeDraft(){
   state.draft = null;
   state.draftError = '';
+  state.badWaitingId = null;
   history.replaceState(null, '', location.pathname + location.search);
 }
 async function approveDraft(draft){
@@ -682,8 +731,14 @@ async function renderDraftReview(root){
       <main class="panel" style="max-width:640px; margin:0 auto;">${inner}</main>
     </div>`;
   if(!client){
-    root.innerHTML = shell(`<h2>Can't open this draft</h2><p style="color:var(--ink-soft);">${escapeHtml(state.draftError || `${draft.name || 'This person'} isn't in your client list yet. Add them first, then ask for a new link.`)}</p><button class="btn" id="draftClose">Go to my clients</button>`);
+    root.innerHTML = shell(`<h2>Can't open this draft</h2><p style="color:var(--ink-soft);">${escapeHtml(state.draftError || `${draft.name || 'This person'} isn't in your client list yet. Add them first, then ask for a new link.`)}</p><div style="display:flex; gap:10px; flex-wrap:wrap;"><button class="btn" id="draftClose">Go to my clients</button>${state.badWaitingId ? '<button class="btn ghost" id="draftDelete" style="border-color:var(--clay); color:var(--clay);">Delete this draft</button>' : ''}</div>`);
     root.querySelector('#draftClose').onclick = ()=>{ closeDraft(); render(); };
+    const del = root.querySelector('#draftDelete');
+    if(del) del.onclick = async ()=>{
+      if(!await saveWith(del, ()=>removeDraft(state.badWaitingId), 'Not deleted, try again')) return;
+      closeDraft();
+      render();
+    };
     return;
   }
   const program = await loadProgram(client.id);
@@ -710,10 +765,19 @@ async function renderDraftReview(root){
       <button class="btn ghost" id="draftClose" style="flex:1; padding:13px;">Not now</button>
       <button class="btn primary" id="draftApprove" style="flex:2; padding:13px;">Approve and load</button>
     </div>
+    ${draft.waitingId ? '<button class="btn ghost small" id="draftDelete" style="border-color:var(--clay); color:var(--clay);">Delete this draft</button>' : ''}
     <div class="status-msg" id="statusMsg"></div>`);
   root.querySelector('#draftClose').onclick = ()=>{ closeDraft(); render(); };
+  const del = root.querySelector('#draftDelete');
+  if(del) del.onclick = async ()=>{
+    if(!await saveWith(del, ()=>removeDraft(draft.waitingId), 'Not deleted, try again')) return;
+    closeDraft();
+    render();
+  };
   root.querySelector('#draftApprove').onclick = async (e)=>{
     if(!await saveWith(e.target, ()=>approveDraft(draft))) return;
+    // The plan is loaded. If clearing the list fails, it just shows again; approving twice is harmless.
+    if(draft.waitingId) await removeDraft(draft.waitingId).catch(console.error);
     closeDraft();
     state.importText = '';
     state.selectedClientId = client.id;
@@ -727,7 +791,7 @@ async function renderDraftReview(root){
 
 function resetSession(){
   sessionToken = null;
-  Object.assign(state, {role:null, selectedClientId:null, activeTab:'week', weekOffset:0, openDay:null, pastWeekView:null, clients:[], logCache:{}, programCache:{}, dirtyWeeks:{}, settingsLoaded:false, lastSeenLoaded:false, coachPinError:'', loginError:''});
+  Object.assign(state, {role:null, selectedClientId:null, activeTab:'week', weekOffset:0, openDay:null, pastWeekView:null, clients:[], drafts:null, draftKey:'', logCache:{}, programCache:{}, dirtyWeeks:{}, settingsLoaded:false, lastSeenLoaded:false, coachPinError:'', loginError:''});
 }
 
 async function render(){
@@ -891,7 +955,7 @@ async function renderScreen(){
 
   if(state.role === 'coach'){
     await Promise.all(state.clients.map(c=>loadLog(c.id).catch(()=>null)));
-    if(!state.lastSeenLoaded){ state.lastSeen = await loadLastSeen(); state.lastSeenLoaded = true; }
+    if(!state.lastSeenLoaded){ await loadDrafts(); state.lastSeen = await loadLastSeen(); state.lastSeenLoaded = true; }
   }
 
   if(state.role === 'client'){
@@ -938,11 +1002,50 @@ function noteFlagFor(clientId){
   return null;
 }
 
+const MUSE_GUIDE = `Save these instructions and use them every time I ask you to write training for my Built to Endure app.
+
+HOW WE WORK
+1. I tell you who it's for, which week, and my inputs. I may also paste their training log.
+2. Ask me anything you need, then write the plan in the exact layout below.
+3. Put the whole plan in one code block so I can copy it in one tap. Nothing else goes inside the block.
+4. If I ask for changes, send the full plan again, not only the part that changed.
+
+LAYOUT
+CLIENT: Sam
+WEEK OF 2026-12-28
+Mon: Rest
+Tue: Day 1 - Lower strength
+- Warm-up | 1 | 7 min | Easy bike, then hip switches | Warm-up
+- Goblet squat | 3 | 10 | Finish with 2-3 good reps left | Strength
+- Side plank | 3 | 20 sec/side | | Core
+Wed: Easy run
+- Easy run | 1 | 30 min | Full sentences, or slow down | Run
+Thu: Rest
+Fri: Day 2 - Upper strength
+- One-arm row | 3 | 8/side | | Strength
+Sat: Rest
+Sun: Rest
+
+RULES
+- CLIENT must match the name in my app exactly. One person per plan.
+- WEEK OF is always a Monday, written as year-month-day.
+- List all seven days, Mon to Sun. A day off is "Rest" with no lines under it. Any day you leave out keeps its old workout.
+- For more than one week, add another WEEK OF line and its seven days below the first.
+- Each exercise is one line that starts with a dash: name | sets | reps or time | notes | group | demo link
+- Name, sets and reps come first. Notes, group and demo link are optional. If you skip one in the middle, leave its space empty between the | marks.
+- Never use the | mark inside a name or a note.
+- Keep each exercise's name spelled the same from week to week, so its demo link carries over.
+- A demo link must start with https://. Only use links I gave you. Never make one up.
+- Follow that client's modifications every time. If something I ask for conflicts with one, tell me before you write the plan.
+- No bold, no tables and no emojis inside the plan.
+- Use my words: short, direct, real.`;
+
 function renderRoster(){
   const rank = f => f==='urgent' ? 0 : f==='routine' ? 1 : 2;
   const ordered = state.clients.map((c,i)=>({c,i})).sort((a,b)=> rank(noteFlagFor(a.c.id)) - rank(noteFlagFor(b.c.id)) || a.i - b.i);
   return `
     <aside class="roster">
+      ${renderWaiting()}
       <h3>Clients</h3>
       ${ordered.map(({c})=>{
         const sessions = (state.logCache[c.id]?.sessions || []);
@@ -1116,6 +1219,12 @@ function renderSettingsPanel(){
       </div>
       <p style="font-size:12px; color:var(--ink-soft);">Right now, clients automatically flip to next week's programming at this day/time. Until then they see the current week. This applies to every client — you keep full access to every week regardless.</p>
       <button class="btn primary small" id="saveSettingsBtn">Save Settings</button>
+      ${state.draftKey ? `
+      <hr style="border:none; border-top:1px solid var(--line); margin:24px 0;">
+      <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin-bottom:8px;">Muse</label>
+      <button class="btn primary" id="copyMuseBtn">Copy setup for Muse</button>
+      <p style="font-size:12px; color:var(--ink-soft); margin-top:8px;">Paste it into Muse once. Muse can then send plans here for your OK. It can't see your clients or change a plan.</p>
+      <button class="btn ghost small" id="newKeyBtn">Stop the old key and make a new one</button>` : ''}
       <hr style="border:none; border-top:1px solid var(--line); margin:24px 0;">
       <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin-bottom:8px;">Backup</label>
       <button class="btn" id="exportDataBtn">Export All Data (.json)</button>
@@ -1450,6 +1559,26 @@ function wireEvents(client, program, weekKey, log){
       render();
     };
   }
+  root.querySelectorAll('[data-waiting]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const item = state.drafts.find(d=>d.id === btn.dataset.waiting);
+      try{ state.draft = {...readPlanText(item.text, null, ''), waitingId: item.id}; }
+      catch(e){ state.draft = null; state.draftError = e.message; state.badWaitingId = item.id; }
+      await render();
+      window.scrollTo(0,0);
+    };
+  });
+  const copyMuseBtn = root.querySelector('#copyMuseBtn');
+  if(copyMuseBtn) copyMuseBtn.onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(museSetupText()); copyMuseBtn.textContent = 'Copied ✓ Paste it into Muse'; }
+    catch(e){ copyMuseBtn.textContent = 'Could not copy, try again'; }
+  };
+  const newKeyBtn = root.querySelector('#newKeyBtn');
+  if(newKeyBtn) newKeyBtn.onclick = async ()=>{
+    if(!await saveWith(newKeyBtn, async ()=>{ state.draftKey = (await authed({action:'newDraftKey'}, 1)).key; }, 'Not replaced, try again')) return;
+    await render();
+    flashStatus('Old key stopped. Copy the setup into Muse again.');
+  };
   const loadPlanBtn = root.querySelector('#loadPlanBtn');
   if(loadPlanBtn) loadPlanBtn.onclick = async ()=>{
     let text = '';
@@ -1807,6 +1936,15 @@ document.addEventListener('focusin', (e)=>{
   }, 350);
 });
 
+// Coming back to the app from Muse: show a plan that arrived meanwhile, unless something is being edited.
+document.addEventListener('visibilitychange', async ()=>{
+  if(document.hidden || state.role !== 'coach' || state.draft || state.showAddClient || state.editingClientId) return;
+  const before = JSON.stringify((state.drafts||[]).map(d=>d.id));
+  await loadDrafts().catch(()=>{});
+  const editing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || state.activeTab === 'import';
+  const reading = state.draft || state.showAddClient || state.editingClientId;
+  if(!editing && !reading && JSON.stringify((state.drafts||[]).map(d=>d.id)) !== before) render();
+});
 window.addEventListener('hashchange', ()=>readDraftLink().then(render));
 readDraftLink().then(render);
 </script>
