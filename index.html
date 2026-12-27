@@ -129,6 +129,10 @@ textarea.comment{font-size:16px;}
 .note-reply-input{font-size:16px;}
 .modline textarea{font-size:16px;}
 .modal input,.modal textarea{font-size:16px;}
+.draft-edit label{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:8px;}
+.draft-edit p{font-size:13px;color:var(--ink-soft);margin:0 0 10px;}
+.draft-edit input,.draft-edit textarea,.draft-edit select{display:block;width:100%;margin-top:3px;padding:9px 10px;font-family:var(--font-body);font-size:16px;background:#1b2432;color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);}
+.draft-ex{border-top:1px solid var(--line);padding:12px 0;}
 .ex-table input,.ex-table textarea{font-size:16px;}
 #importText{font-size:16px;}
 #jumpDate{font-size:13px;}
@@ -255,6 +259,8 @@ let state = {
   lastSeen: {},
   lastSeenLoaded: false,
   showSettings: false,
+  draftEditing: null, // 'YYYY-MM-DD Tue' while a day is being edited on the review screen
+  looseEdits: [],
   drafts: null, // plans waiting for approval; null when the backend has no such list
   draftKey: '',
   importText: '',
@@ -603,8 +609,7 @@ async function readDraftLink(){
   try{
     const bytes = Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
     const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
-    state.draft = checkDraft(JSON.parse(text));
-    state.draftError = '';
+    openDraft(checkDraft(JSON.parse(text)));
   }catch(e){
     console.error(e);
     state.draft = null;
@@ -631,6 +636,68 @@ function checkDraft(d){
     return {start: w.start, key: isoWeekKeyForDate(monday), days};
   })};
 }
+/* Edits made on the review screen. They are kept on this device, under the
+   draft's original content, until the draft is approved, deleted or undone. */
+const DRAFT_EDITS_KEY = 'bte-draft-edits';
+function savedDraftEdits(){
+  try{
+    const all = JSON.parse(localStorage.getItem(DRAFT_EDITS_KEY)) || {};
+    return Object.fromEntries(Object.entries(all).filter(([,v])=>Date.now() - v.at < 30 * 86400000));
+  }catch(e){ return {}; }
+}
+function storeDraftEdits(all){
+  try{
+    if(Object.keys(all).length) localStorage.setItem(DRAFT_EDITS_KEY, JSON.stringify(all));
+    else localStorage.removeItem(DRAFT_EDITS_KEY);
+    return true;
+  }catch(e){ console.error(e); return false; }
+}
+function keepDraftEdits(draft){
+  draft.edited = true;
+  draft.kept = storeDraftEdits({...savedDraftEdits(), [draft.original]: {draft, at: Date.now()}});
+}
+function dropDraftEdits(original){
+  const all = savedDraftEdits();
+  delete all[original];
+  storeDraftEdits(all);
+}
+// Shows a draft for review, with any edits already made to it.
+function openDraft(d){
+  const original = JSON.stringify([d.to, d.weeks]);
+  const saved = savedDraftEdits()[original];
+  state.draft = {...(saved ? saved.draft : d), original, waitingId: d.waitingId};
+  state.draftError = '';
+  state.draftEditing = null;
+}
+function draftFromOriginal(original){
+  const [to, weeks] = JSON.parse(original);
+  return {to, weeks};
+}
+// Trades two days of a draft week. A day the draft doesn't list trades with what the plan has there now.
+function moveDraftDay(week, from, to, currentWeek){
+  if(!week.days[to]){
+    const now = (currentWeek && currentWeek.days[to]) || emptyDay(to);
+    week.days[to] = {title: now.title || '', exercises: (now.exercises||[]).map(({id, ...e})=>({...e}))};
+  }
+  [week.days[from], week.days[to]] = [week.days[to], week.days[from]];
+}
+// Clears out blank rows. Returns what still needs fixing, or ''.
+function tidyDraft(draft){
+  let problem = '';
+  draft.weeks.forEach(w=>DAYS.forEach(a=>{
+    const day = w.days[a];
+    if(!day) return;
+    day.exercises = day.exercises.filter(e=>[e.name, e.sets, e.reps, e.notes].some(v=>(v||'').trim()));
+    if(day.exercises.some(e=>!e.name.trim())) problem = problem || `${DAY_NAMES[a]} has an exercise with no name. Name it or remove it.`;
+    day.exercises.forEach(e=>{
+      if(!('link' in e)) return;
+      const link = e.link.trim().replace(/^http:\/\//i, 'https://');
+      if(!link) delete e.link;
+      else e.link = /^https:\/\//i.test(link) ? link : 'https://' + link;
+    });
+  }));
+  return problem;
+}
 // The waiting list is extra: if it can't load, everything else still works.
 async function loadDrafts(){
   try{
@@ -653,13 +720,27 @@ function draftSummary(d){
   };
 }
 function renderWaiting(){
-  if(!(state.drafts||[]).length) return '';
-  return `
+  const edits = Object.entries(savedDraftEdits());
+  const editedIds = edits.map(([,v])=>v.draft.waitingId).filter(Boolean);
+  const waiting = state.drafts || [];
+  // edited drafts that came from a link or a copied plan have no waiting entry of their own
+  const loose = edits.filter(([,v])=>!waiting.some(d=>d.id === v.draft.waitingId));
+  const looseHtml = loose.length ? `
+    <div style="border:1.5px solid var(--amber); border-radius:var(--radius); padding:10px; margin-bottom:14px;">
+      <h3 style="color:var(--amber); margin:0 0 8px;">Edits you haven't approved</h3>
+      ${loose.map(([,v],i)=>`
+        <button data-edited="${i}" style="display:block; width:100%; text-align:left; background:var(--bg-panel); border:1px solid var(--line); border-radius:var(--radius); color:var(--ink); padding:11px; margin-bottom:6px; cursor:pointer; font-family:var(--font-body);">
+          <strong style="font-size:15px;">${escapeHtml(v.draft.name)}</strong><br><span style="font-size:13px; color:var(--ink-soft);">Week of ${new Date(v.draft.weeks[0].start + 'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}${v.draft.weeks.length > 1 ? ` + ${v.draft.weeks.length-1} more` : ''} · edited ${new Date(v.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>
+        </button>`).join('')}
+    </div>` : '';
+  state.looseEdits = loose.map(([original])=>original);
+  if(!waiting.length) return looseHtml;
+  return `${looseHtml}
     <div style="border:1.5px solid var(--amber); border-radius:var(--radius); padding:10px; margin-bottom:14px;">
       <h3 style="color:var(--amber); margin:0 0 8px;">Waiting for your OK</h3>
       ${state.drafts.map(d=>{ const s = draftSummary(d); return `
         <button data-waiting="${escapeAttr(d.id)}" style="display:block; width:100%; text-align:left; background:var(--bg-panel); border:1px solid var(--line); border-radius:var(--radius); color:var(--ink); padding:11px; margin-bottom:6px; cursor:pointer; font-family:var(--font-body);">
-          <strong style="font-size:15px;">${escapeHtml(s.name)}</strong><br><span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(s.weeks)} · sent ${escapeHtml(s.sent)}</span>
+          <strong style="font-size:15px;">${escapeHtml(s.name)}</strong><br><span style="font-size:13px; color:var(--ink-soft);">${escapeHtml(s.weeks)} · sent ${escapeHtml(s.sent)}${editedIds.includes(d.id) ? ' · edited' : ''}</span>
         </button>`; }).join('')}
     </div>`;
 }
@@ -680,7 +761,7 @@ When I say "send it", send the plan to my app yourself. Never send before I say 
 // Opens the review screen for the pasted text, or says what to fix.
 async function openPlanText(client){
   try{
-    state.draft = readPlanText(state.importText, client, state.importStartDate);
+    openDraft(readPlanText(state.importText, client, state.importStartDate));
     state.importError = '';
     await render();
     window.scrollTo(0,0);
@@ -695,6 +776,7 @@ async function openPlanText(client){
 function closeDraft(){
   state.draft = null;
   state.draftError = '';
+  state.draftEditing = null;
   state.badWaitingId = null;
   history.replaceState(null, '', location.pathname + location.search);
 }
@@ -749,10 +831,35 @@ async function renderDraftReview(root){
     const current = program.weeks[w.key] && program.weeks[w.key].days[a];
     const replaces = current && (current.title || (current.exercises||[]).length);
     const day = w.days[a];
+    const id = `${w.start} ${a}`;
+    if(state.draftEditing === id) return `
+      <div class="day-block" data-draft-day="${id}" style="border-color:var(--blue);">
+        <div class="db-head"><div><div class="db-day">${fmt(d)}</div></div></div>
+        <div class="db-body draft-edit">
+          <label>Workout name<input data-draft-title value="${escapeAttr(day.title)}" placeholder="e.g. Rest, Long Run"></label>
+          <label>Day<select data-draft-move>${DAYS.map(x=>`<option value="${x}"${x === a ? ' selected' : ''}>${DAY_NAMES[x]}</option>`).join('')}</select></label>
+          <p>Picking another day trades the two days' workouts.</p>
+          ${day.exercises.map((e,i)=>`
+            <div class="draft-ex" data-draft-ex="${i}">
+              ${e.group ? `<div class="ex-group-head">${escapeHtml(e.group)}</div>` : ''}
+              <label>Exercise<input data-f="name" value="${escapeAttr(e.name)}"></label>
+              <div style="display:flex; gap:10px;">
+                <label style="flex:1;">Sets<input data-f="sets" value="${escapeAttr(e.sets)}"></label>
+                <label style="flex:2;">Reps / time<input data-f="reps" value="${escapeAttr(e.reps)}"></label>
+              </div>
+              <label>Notes<textarea data-f="notes" rows="2">${escapeHtml(e.notes)}</textarea></label>
+              ${'link' in e ? `<label>Demo link (change it if you swap the exercise)<input data-f="link" inputmode="url" autocapitalize="off" value="${escapeAttr(e.link)}"></label>` : ''}
+              <button class="btn ghost small" data-draft-remove="${i}">Remove exercise</button>
+            </div>`).join('')}
+          <button class="add-ex-btn" data-draft-add>+ Add exercise</button>
+          <button class="btn primary" data-draft-done style="width:100%; padding:12px; margin-top:10px;">Done editing</button>
+        </div>
+      </div>`;
     return `
-      <div class="day-block">
+      <div class="day-block" data-draft-day="${id}">
         <div class="db-head"><div><div class="db-day">${fmt(d)}${replaces ? ` · replaces ${escapeHtml(current.title || 'what is there now')}` : ''}</div><h4>${escapeHtml(day.title || 'Cleared')}</h4></div></div>
-        <div class="db-body">${day.exercises.length ? readOnlyExerciseRows(day.exercises) : '<div class="empty">Nothing planned this day.</div>'}</div>
+        <div class="db-body">${day.exercises.length ? readOnlyExerciseRows(day.exercises) : '<div class="empty">Nothing planned this day.</div>'}
+          <button class="btn ghost small" data-draft-edit="${id}" style="margin-top:10px;">Edit or move</button></div>
       </div>`;
   };
   root.innerHTML = shell(`
@@ -761,21 +868,33 @@ async function renderDraftReview(root){
     ${(draft.notices||[]).length ? `<div class="modline" style="border-color:var(--amber);"><span class="ico" style="color:var(--amber);">!</span><div style="font-size:13px;"><strong>Check this first</strong><br>${draft.notices.map(escapeHtml).join('<br>')}</div></div>` : ''}
     ${client.mods ? `<div class="modline"><span class="ico">!</span><div style="font-size:13px;">${escapeHtml(client.mods)}</div></div>` : ''}
     ${draft.weeks.map(w=>`${draft.weeks.length > 1 ? `<h3 style="font-family:var(--font-display); text-transform:uppercase;">Week of ${fmt(new Date(w.start + 'T00:00:00'))}</h3>` : ''}${DAYS.filter(a=>w.days[a]).map(a=>dayHtml(w,a)).join('')}`).join('')}
+    <div id="draftProblem" role="alert" style="color:var(--amber); font-size:14px;"></div>
+    <div id="draftKept" style="font-size:13px; color:var(--ink-soft);"${draft.edited ? '' : ' hidden'}><span></span> <button class="btn ghost small" id="draftUndo">Undo all my edits</button></div>
     <div style="position:sticky; bottom:0; display:flex; gap:10px; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--bg);">
       <button class="btn ghost" id="draftClose" style="flex:1; padding:13px;">Not now</button>
       <button class="btn primary" id="draftApprove" style="flex:2; padding:13px;">Approve and load</button>
     </div>
     ${draft.waitingId ? '<button class="btn ghost small" id="draftDelete" style="border-color:var(--clay); color:var(--clay);">Delete this draft</button>' : ''}
     <div class="status-msg" id="statusMsg"></div>`);
+  wireDraftEditing(root, draft, program);
   root.querySelector('#draftClose').onclick = ()=>{ closeDraft(); render(); };
   const del = root.querySelector('#draftDelete');
   if(del) del.onclick = async ()=>{
     if(!await saveWith(del, ()=>removeDraft(draft.waitingId), 'Not deleted, try again')) return;
+    dropDraftEdits(draft.original);
     closeDraft();
     render();
   };
   root.querySelector('#draftApprove').onclick = async (e)=>{
+    const problem = tidyDraft(draft);
+    if(problem){
+      const box = root.querySelector('#draftProblem');
+      box.textContent = problem;
+      box.scrollIntoView({block:'center'});
+      return;
+    }
     if(!await saveWith(e.target, ()=>approveDraft(draft))) return;
+    dropDraftEdits(draft.original);
     // The plan is loaded. If clearing the list fails, it just shows again; approving twice is harmless.
     if(draft.waitingId) await removeDraft(draft.waitingId).catch(console.error);
     closeDraft();
@@ -786,6 +905,77 @@ async function renderDraftReview(root){
     await render();
     window.scrollTo(0,0);
     flashStatus(`Loaded for ${client.name} ✓`);
+  };
+}
+
+function wireDraftEditing(root, draft, program){
+  const redraw = async (id)=>{
+    const y = window.scrollY;
+    await render();
+    const card = id && document.querySelector(`[data-draft-day="${id}"]`);
+    if(card) card.scrollIntoView({block:'start'}); else window.scrollTo(0, y);
+  };
+  const showKept = ()=>{
+    const box = root.querySelector('#draftKept');
+    box.hidden = !draft.edited;
+    box.querySelector('span').textContent = draft.kept ? 'Your edits are kept on this device until you approve.' : "This device can't store your edits, so approve before you leave this screen.";
+  };
+  const changed = ()=>{ keepDraftEdits(draft); showKept(); };
+  showKept();
+  // Leaves the day being edited, unless something in it still needs fixing.
+  const finish = ()=>{
+    const problem = tidyDraft(draft);
+    root.querySelector('#draftProblem').textContent = problem;
+    if(problem){ root.querySelector('#draftProblem').scrollIntoView({block:'center'}); return false; }
+    if(draft.edited) keepDraftEdits(draft);
+    return true;
+  };
+  root.querySelectorAll('[data-draft-edit]').forEach(btn=>{
+    btn.onclick = ()=>{ if(!finish()) return; state.draftEditing = btn.dataset.draftEdit; redraw(state.draftEditing); };
+  });
+  const undo = root.querySelector('#draftUndo');
+  undo.onclick = ()=>{
+    if(!undo.dataset.sure){ undo.dataset.sure = '1'; undo.textContent = 'Tap again to undo them all'; return; }
+    dropDraftEdits(draft.original);
+    draft.weeks = JSON.parse(draft.original)[1];
+    draft.edited = false;
+    state.draftEditing = null;
+    redraw();
+  };
+  const card = state.draftEditing && root.querySelector(`[data-draft-day="${state.draftEditing}"]`);
+  if(!card) return;
+  const [start, abbr] = state.draftEditing.split(' ');
+  const week = draft.weeks.find(w=>w.start === start);
+  const day = week.days[abbr];
+  card.querySelector('[data-draft-title]').oninput = e=>{ day.title = e.target.value; changed(); };
+  card.querySelectorAll('[data-f]').forEach(el=>{
+    const ex = day.exercises[el.closest('[data-draft-ex]').dataset.draftEx];
+    el.oninput = ()=>{ ex[el.dataset.f] = el.value; changed(); };
+  });
+  card.querySelectorAll('[data-draft-remove]').forEach(btn=>{
+    btn.onclick = ()=>{ day.exercises.splice(btn.dataset.draftRemove, 1); changed(); redraw(); };
+  });
+  card.querySelector('[data-draft-add]').onclick = async ()=>{
+    const last = day.exercises[day.exercises.length - 1];
+    day.exercises.push({name:'', sets:'', reps:'', notes:'', group: last ? last.group || '' : ''});
+    changed();
+    await redraw();
+    const names = document.querySelectorAll('.draft-edit [data-f="name"]');
+    names[names.length - 1].focus();
+  };
+  card.querySelector('[data-draft-move]').onchange = async e=>{
+    const to = e.target.value;
+    moveDraftDay(week, abbr, to, program.weeks[week.key]);
+    changed();
+    state.draftEditing = `${start} ${to}`;
+    await redraw(state.draftEditing);
+    flashStatus(`Moved to ${DAY_NAMES[to]}`);
+  };
+  card.querySelector('[data-draft-done]').onclick = ()=>{
+    if(!finish()) return;
+    const id = state.draftEditing;
+    state.draftEditing = null;
+    redraw(id);
   };
 }
 
@@ -1520,6 +1710,10 @@ function wireEvents(client, program, weekKey, log){
 
   const signOutBtn = root.querySelector('#signOutBtn');
   if(signOutBtn) signOutBtn.onclick = ()=>{
+    if(state.role === 'coach' && Object.keys(savedDraftEdits()).length){
+      if(!signOutBtn.dataset.sure){ signOutBtn.dataset.sure = '1'; signOutBtn.textContent = 'Tap again: unapproved edits will be erased'; return; }
+      storeDraftEdits({});
+    }
     resetSession();
     render();
   };
@@ -1562,8 +1756,16 @@ function wireEvents(client, program, weekKey, log){
   root.querySelectorAll('[data-waiting]').forEach(btn=>{
     btn.onclick = async ()=>{
       const item = state.drafts.find(d=>d.id === btn.dataset.waiting);
-      try{ state.draft = {...readPlanText(item.text, null, ''), waitingId: item.id}; }
+      try{ openDraft({...readPlanText(item.text, null, ''), waitingId: item.id}); }
       catch(e){ state.draft = null; state.draftError = e.message; state.badWaitingId = item.id; }
+      await render();
+      window.scrollTo(0,0);
+    };
+  });
+  root.querySelectorAll('[data-edited]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const original = state.looseEdits[btn.dataset.edited];
+      openDraft({...savedDraftEdits()[original].draft, ...draftFromOriginal(original)});
       await render();
       window.scrollTo(0,0);
     };
