@@ -253,6 +253,14 @@ input,textarea{scroll-margin-top:90px;scroll-margin-bottom:140px;}
 .hm .li button{height:44px;font-size:20px;color:var(--sub)}
 .hm summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .hm .msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--page);font-weight:600;padding:12px 18px;border-radius:14px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+.hm .cam{margin-top:10px;border-radius:14px;overflow:hidden;background:#000}
+.hm .cam video{display:block;width:100%;max-height:300px;object-fit:cover}
+.hm .filebtn{display:grid;place-items:center;color:var(--text);position:relative;overflow:hidden}
+.hm .filebtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.hm .filebtn:focus-within{outline:2px solid var(--text)}
+.hm .hit{display:grid;gap:2px;width:100%;text-align:left;border-top:1px solid var(--line);padding:10px 0;min-height:52px;overflow-wrap:anywhere}
+.hm .hit b{font-weight:600}
+.hm .sub a{color:#8db8ff}
 @media(min-width:860px){.hm .cols{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 </head>
@@ -882,8 +890,8 @@ function hmFood(date){
     <div class="mac">${HM_MACROS.map((m, i) => { const goal = g[m[0]], s = goal ? hmMacroState(i, t[i], goal) : ['var(--edge)', '']; return `<div><span class="sub">${m[1]}</span><br><b>${hmNum(t[i])}${m[2]}</b>${goal ? ` <span class="sub">of ${hmNum(goal)}</span>` : ''}<div class="bar"><i style="width:${goal ? Math.min(100, t[i] / goal * 100) : 0}%;background:${s[0]}"></i></div><em>${s[1]}</em></div>`; }).join('')}</div>
     ${show.length ? `<h3>Tap to add a usual</h3><div class="us">${show.map(({u, i}) => `<button data-hm="usual" data-v="${i}">${escapeHtml(u[0])}<small>${hmNum(u[1])} cal, ${hmNum(u[2])} g protein</small></button>`).join('')}${all.length > 8 ? `<button data-hm="allUsuals">${HM.allUsuals ? 'Show fewer' : `Show all ${all.length}`}</button>` : ''}</div>` : ''}
     ${food.map(f => `<div class="fr"><button class="ed" data-hm="editFood" data-v="${escapeAttr(f.id)}">${escapeHtml(f.n)}</button><span class="sub">${hmNum(f.k)} cal</span><button data-hm="dropFood" data-v="${escapeAttr(f.id)}" aria-label="Remove ${escapeAttr(f.n)}">×</button></div>`).join('') || '<p class="sub" style="margin-top:8px">Nothing logged yet.</p>'}
-    ${HM.form ? `<form id="hmFoodForm">${hmField('fn', HM.form === 'new' ? 'What did you eat?' : 'Change this food', d.fn)}<div class="g4">${HM_MACROS.map(m => hmField('f' + m[0], m[1], d['f' + m[0]], 'inputmode="decimal"')).join('')}</div>
-      ${HM.form === 'new' ? `<label class="keep"><input type="checkbox" id="fkeep" ${d.fkeep ? 'checked' : ''}> Save it as a usual</label>` : ''}<button class="pri">${HM.form === 'new' ? 'Add it' : 'Save the change'}</button><button type="button" class="sec wide" data-hm="closeForm">Cancel</button></form>` : '<button class="sec wide" data-hm="newFood">Type in something new</button>'}`;
+    ${HM.look ? hmLookHtml() : HM.form ? `<form id="hmFoodForm">${hmField('fn', HM.form === 'new' ? 'What did you eat?' : 'Change this food', d.fn)}<div class="g4">${HM_MACROS.map(m => hmField('f' + m[0], m[1], d['f' + m[0]], 'inputmode="decimal"')).join('')}</div>
+      ${HM.form === 'new' ? `<label class="keep"><input type="checkbox" id="fkeep" ${d.fkeep ? 'checked' : ''}> Save it as a usual</label>` : ''}<button class="pri">${HM.form === 'new' ? 'Add it' : 'Save the change'}</button><button type="button" class="sec wide" data-hm="closeForm">Cancel</button></form>` : '<div class="g2" style="margin-top:12px"><button class="sec" data-hm="look">Search foods</button><button class="sec" data-hm="scan">Scan barcode</button></div><button class="sec wide" data-hm="newFood">Type in something new</button>'}`;
 }
 function hmListHtml(date){
   const list = hmList(date), today = hmToday();
@@ -957,6 +965,178 @@ function hmDraw(hi){
   s.onpointerleave = () => hmDraw();
 }
 
+/* ----- Looking up foods -----
+   Two free databases: USDA FoodData Central, and Open Food Facts for barcodes.
+   Only the words or barcode go out, never anything from the log. If one is down
+   or slow, usual foods and typed numbers still work. */
+const HM_FOOD_KEY = 'DEMO_KEY'; // USDA's shared key: about 10 searches an hour. Your own goes in Settings.
+async function hmFetch(url){
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 9000);
+  try{
+    const res = await fetch(url, {signal: stop.signal, referrerPolicy: 'no-referrer'});
+    if(res.status === 404) return null;
+    if(res.status === 429) throw Object.assign(new Error('Too many searches'), {busy: true});
+    if(res.status === 403) throw Object.assign(new Error('Key refused'), {key: true});
+    if(!res.ok) throw new Error('Lookup failed');
+    return await res.json();
+  }finally{ clearTimeout(t); }
+}
+const hmTitle = s => { const t = String(s || '').trim(); return t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(&-])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : t; };
+const hmGot = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : undefined; };
+/* Every food becomes {n, brand, per:{k,p,c,f} for 100 g or ml, units:[[label, how many g or ml]]}.
+   One with no weight for its serving gets per:null and units:[[label, null, {k,p,c,f}]]. */
+function hmPer(k, p, c, f){
+  if([p, c, f].every(x => x === undefined)) return null;
+  const out = {p: p || 0, c: c || 0, f: f || 0};
+  out.k = k === undefined ? out.p * 4 + out.c * 4 + out.f * 9 : k;
+  return out;
+}
+function hmFromUsda(x){
+  const got = id => hmGot((x.foodNutrients || []).find(n => n.nutrientId === id)?.value);
+  const per = hmPer(got(1008) ?? got(2048) ?? got(2047), got(1003), got(1005), got(1004));
+  if(!per) return null;
+  const units = [], size = hmGot(x.servingSize), kind = String(x.servingSizeUnit || '').toLowerCase(), liquid = /^ml/.test(kind);
+  if(size && /^(g|ml)/.test(kind)) units.push([`serving (${[x.householdServingFullText && x.householdServingFullText.toLowerCase(), hmNum(size) + (liquid ? ' ml' : ' g')].filter(Boolean).join(', ')})`, size]);
+  (x.foodMeasures || []).filter(m => m.gramWeight > 0 && m.disseminationText && !/not specified/i.test(m.disseminationText)).sort((a, b) => a.rank - b.rank).slice(0, 8).forEach(m => units.push([m.disseminationText.replace(/^1 (?=[a-z])/i, ''), m.gramWeight]));
+  units.push(...(liquid ? [['fl oz', 29.57], ['ml', 1]] : [['oz', 28.35], ['g', 1]]));
+  return {n: hmTitle(x.description), brand: hmTitle(x.brandName || x.brandOwner), per, units, code: x.gtinUpc, plain: x.dataType !== 'Branded'};
+}
+function hmFromOff(x){
+  const m = x.nutriments || {}, at = s => hmPer(hmGot(m['energy-kcal_' + s]) ?? (hmGot(m['energy_' + s]) === undefined ? undefined : m['energy_' + s] / 4.184), hmGot(m['proteins_' + s]), hmGot(m['carbohydrates_' + s]), hmGot(m['fat_' + s]));
+  const per = at('100g'), one = at('serving'), size = hmGot(x.serving_quantity), liquid = /ml/i.test(x.serving_quantity_unit || x.serving_size || '');
+  if(!per && !one) return null;
+  const said = String(x.serving_size || '').replace(/^\s*1 serving\s*\(?([^()]*)\)?\s*$/i, '$1').trim(), label = 'serving' + (said ? ` (${said})` : ''), units = [];
+  if(per && size) units.push([label, size]); else if(one) units.push([label, null, one]);
+  if(per) units.push(...(liquid ? [['fl oz', 29.57], ['ml', 1]] : [['oz', 28.35], ['g', 1]]));
+  return {n: hmTitle(x.product_name || x.product_name_en) || 'Food', brand: hmTitle(String(x.brands || '').split(',')[0]), per, units};
+}
+const hmUsda = (query, size) => hmFetch(`https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(HM.setup.foodKey || HM_FOOD_KEY)}&pageSize=${size}&query=${encodeURIComponent(query)}`);
+// The short code on small packets is squeezed; the databases list the full one.
+function hmFullCode(code){
+  if(!/^[01]\d{7}$/.test(code)) return code;
+  const s = code.slice(1, 7), z = s[5];
+  return code[0] + (z < '3' ? s.slice(0, 2) + z + '0000' + s.slice(2, 5) : z === '3' ? s.slice(0, 3) + '00000' + s.slice(3, 5) : z === '4' ? s.slice(0, 4) + '00000' + s[4] : s.slice(0, 5) + '0000' + z) + code[7];
+}
+const hmBare = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '');
+async function hmByCode(raw){
+  const code = hmFullCode(raw), fields = 'product_name,product_name_en,brands,serving_size,serving_quantity,serving_quantity_unit,nutriments';
+  // Open Food Facts needs no key, so USDA's limited searches are only used when it comes up empty.
+  let off = null, down = null;
+  try{
+    const d = await hmFetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${fields}`);
+    off = d && d.product ? hmFromOff(d.product) : null;
+  }catch(e){ console.error(e); down = e; }
+  if(off) return off;
+  try{
+    const d = await hmUsda(code.length === 13 ? code.replace(/^0/, '') : code, 10);
+    return hmFromUsda(((d && d.foods) || []).find(x => hmBare(x.gtinUpc) === hmBare(code)) || {});
+  }catch(e){ if(down || !(e.busy || e.key)) throw e; return null; }
+}
+async function hmByName(query){
+  const data = await hmUsda(query, 50), words = query.toLowerCase().split(/\s+/), seen = new Set();
+  const foods = ((data && data.foods) || []).map(hmFromUsda).filter(f => f && !seen.has(f.n + f.brand + Math.round(f.per.k)) && seen.add(f.n + f.brand + Math.round(f.per.k)));
+  const score = f => { const t = (f.n + ' ' + f.brand).toLowerCase(); return words.filter(w => !t.includes(w)).length * 10 - (f.plain ? 1 : 0); };
+  return foods.map((f, i) => [score(f), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 20).map(x => x[2]);
+}
+const hmWhy = e => e.busy ? "The shared free searches are used up for now. Your own free key fixes that: it's in Settings below. Or type it in." : e.key ? 'The USDA key in Settings was refused. Check it, or clear it.' : "Couldn't reach the food database. You can still type it in.";
+function hmAmount(food, unit, count){
+  const u = food.units[unit], r = u[1] === null ? u[2] : food.per, x = u[1] === null ? count : count * u[1] / 100;
+  return ['k', 'p', 'c', 'f'].map(m => Math.round(r[m] * x * (m === 'k' ? 1 : 10)) / (m === 'k' ? 1 : 10));
+}
+function hmLookHtml(){
+  const L = HM.look, back = '<button type="button" class="sec wide" data-hm="closeLook">Cancel</button>';
+  if(L.food){
+    const f = L.food, count = parseFloat(L.count) || 0, v = hmAmount(f, L.unit, count);
+    return `<form id="hmPortion"><h3 style="margin:0">${escapeHtml(f.n)}</h3>${f.brand && f.brand !== f.n ? `<p class="sub">${escapeHtml(f.brand)}</p>` : ''}
+      <div class="g2" style="grid-template-columns:90px minmax(0,1fr)">${hmField('lkCount', 'How many?', L.count, 'inputmode="decimal"')}<label for="lkUnit">Of what?<select class="in" id="lkUnit">${f.units.map((u, i) => `<option value="${i}" ${i === L.unit ? 'selected' : ''}>${escapeHtml(u[0])}</option>`).join('')}</select></label></div>
+      <p id="lkSum" style="margin-top:12px;font-weight:600">${hmLookSum(v)}</p><p class="sub">Check it against the label. You can change the numbers after you add it.</p>
+      <label class="keep"><input type="checkbox" id="lkKeep" ${L.keep ? 'checked' : ''}> Save this amount as a usual</label>
+      <button class="pri">Add it</button>${L.found ? '<button type="button" class="sec wide" data-hm="lookBack">Back to results</button>' : ''}${back}</form>`;
+  }
+  if(L.scan) return `<div style="border-top:1px solid var(--line);padding-top:12px"><h3 style="margin:0">Scan a barcode</h3><div class="cam" ${L.cam ? '' : 'hidden'}><video id="hmCam" playsinline muted></video></div>
+      <p class="sub" id="lkMsg" role="status" style="margin-top:8px">${escapeHtml(L.msg || '')}</p>
+      <label class="sec wide filebtn">Take a photo of it instead<input type="file" id="lkPhoto" accept="image/*" capture="environment"></label>
+      <form id="hmCode" style="border:0;padding:0">${hmField('lkCode', 'Or type the numbers under the bars', L.code, 'inputmode="numeric"')}<button class="sec wide">Look it up</button></form>${back}</div>`;
+  return `<form id="hmFind">${hmField('lkQ', 'Search foods', L.q, 'type="search" enterkeyhint="search" placeholder="Like cooked jasmine rice"')}<button class="pri" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Searching…' : 'Search'}</button></form><p class="sub" id="lkMsg" role="status" style="margin-top:8px">${escapeHtml(L.msg || '')}</p>
+    ${(L.found || []).map((f, i) => `<button class="hit" data-hm="pickFood" data-v="${i}"><b>${escapeHtml(f.n)}</b><span class="sub">${escapeHtml([f.brand, `${hmNum(hmAmount(f, 0, 1)[0])} cal per ${f.units[0][0]}`].filter(Boolean).join(', '))}</span></button>`).join('')}
+    ${back}<p class="sub" style="margin-top:10px">Food data from <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">USDA FoodData Central</a> and <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>.</p>`;
+}
+const hmLookSum = v => `${hmNum(v[0])} cal, ${hmNum(v[1])} g protein, ${hmNum(v[2])} g carbs, ${hmNum(v[3])} g fat`;
+
+/* Safari on iPhone has no barcode reader of its own, so the app carries one
+   (zxing-wasm, in the scanner folder). It loads the first time you scan. */
+function hmReader(){
+  return HM.reader = HM.reader || new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'scanner/reader.js';
+    s.onload = () => { ZXingWASM.prepareZXingModule({overrides: {locateFile: (p, base) => p.endsWith('.wasm') ? 'scanner/zxing_reader.wasm' : base + p}, fireImmediately: true}).then(() => ok(ZXingWASM), no); };
+    s.onerror = no;
+    document.head.appendChild(s);
+  }).catch(e => { HM.reader = null; throw e; });
+}
+async function hmReadCode(image){
+  const got = await (await hmReader()).readBarcodes(image, {formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE'], tryHarder: true, tryRotate: true, maxNumberOfSymbols: 1});
+  return got.find(x => x.isValid !== false && /^\d{8,14}$/.test(x.text))?.text;
+}
+function hmStopCam(){
+  if(HM.cam) HM.cam.getTracks().forEach(t => t.stop());
+  HM.cam = null;
+}
+async function hmShowCam(){
+  const v = document.getElementById('hmCam');
+  if(!v || !HM.cam) return;
+  v.srcObject = HM.cam;
+  try{ await v.play(); }catch(e){}
+}
+const hmSay = t => { if(HM.look) HM.look.msg = t; const el = document.getElementById('lkMsg'); if(el) el.textContent = t; };
+async function hmScan(){
+  const look = HM.look, live = () => HM.open && HM.look === look && !look.food;
+  try{
+    if(!navigator.mediaDevices) throw new Error('No camera here');
+    const cam = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}});
+    if(!live()){ cam.getTracks().forEach(t => t.stop()); return; }
+    HM.cam = cam; look.cam = true;
+    look.msg = 'Getting the scanner ready…';
+    hmPaint();
+    await hmReader();
+    if(!live()) return;
+    hmSay('Hold the barcode steady, about a hand away.');
+  }catch(e){
+    if(!live()) return;
+    hmStopCam(); look.cam = false;
+    look.msg = e.name === 'NotAllowedError' ? "Camera access is off for this app. Take a photo or type the numbers instead." : "The camera view didn't start. Take a photo or type the numbers instead.";
+    hmPaint();
+    return;
+  }
+  const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently: true});
+  while(live() && HM.cam){
+    const v = document.getElementById('hmCam');
+    if(v && v.videoWidth && !look.busy){
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      g.drawImage(v, 0, 0);
+      try{
+        const code = await hmReadCode(g.getImageData(0, 0, c.width, c.height));
+        if(code && live()){ await hmFound(code); if(HM.look !== look || look.food) return; }
+      }catch(e){ console.error(e); }
+    }
+    await pause(150);
+  }
+}
+async function hmFound(code){
+  const look = HM.look;
+  if(look.busy || code === look.missed) return;
+  look.busy = true; look.code = code;
+  hmSay(`Found ${code}. Looking it up…`);
+  let food, why;
+  try{ food = await hmByCode(code); }catch(e){ console.error(e); why = hmWhy(e); }
+  look.busy = false;
+  if(HM.look !== look) return;
+  if(food){ hmStopCam(); hmPick(food); return; }
+  look.missed = code; // so the camera doesn't ask again for the same one
+  hmSay(why || `${code} isn't in either database. Cancel, then type it in from the label.`);
+}
+function hmPick(food){ Object.assign(HM.look, {food, unit: 0, count: food.units[0][0] === 'g' || food.units[0][0] === 'ml' ? '100' : '1', keep: false}); hmPaint(); document.getElementById('hmPortion')?.scrollIntoView({block:'center'}); }
+
 /* ----- Settings and the list editor ----- */
 function hmListEditor(){
   const e = HM.listEdit, unused = (HM.setup.ideas || []).filter(t => !e.items.some(i => hmPlain(i.text) === hmPlain(t)));
@@ -974,6 +1154,7 @@ function hmSettings(){
   return `<details class="card" id="hmSettings" ${HM.settingsOpen ? 'open' : ''}><summary>Settings and backup</summary>
     <label for="sClient">Which name in the app is you?<select class="in" id="sClient"><option value="">Choose</option>${state.clients.map(c => `<option value="${escapeAttr(c.id)}" ${c.id === s.clientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></label>
     ${HM_TYPES.map(([k, name]) => `<h3>${name} targets</h3><div class="g4">${HM_MACROS.map(m => hmField(`t-${k}-${m[0]}`, m[1], (t[k] || {})[m[0]], 'inputmode="numeric"')).join('')}</div>`).join('')}
+    ${hmField('sKey', 'Your own free USDA key, for food search', s.foodKey)}<p class="sub" style="margin-top:6px">Without one you get about 10 searches an hour. With one, 1,000. <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener">Get a key</a>, then paste it here.</p>
     <button class="pri" data-hm="saveSettings">Save targets</button>
     <h3>Usual foods</h3><p class="sub">To change one, remove it here, then type it in again and tick "Save it as a usual".</p>${s.usuals.map((u, i) => `<div class="fr"><span>${escapeHtml(u[0])}</span><span class="sub">${hmNum(u[1])} cal</span><button data-hm="dropUsual" data-v="${i}" aria-label="Remove ${escapeAttr(u[0])}">×</button></div>`).join('')}
     <h3>Muse, if you want it</h3><p class="sub">Copy this into Muse once. When you say "send my day", the food you told Muse goes in your list here. Log each meal in one place, or it counts twice.</p>
@@ -1027,7 +1208,7 @@ function hmPaint(top){
     <div><section class="card" id="hm-list">${HM.panel === 'list' ? hmListEditor() : hmListHtml(date)}</section><section class="card" id="hm-prog">${hmProgress(date)}</section>${hmSettings()}</div></div>`}
     </div><div class="msg" id="hmMsg" role="status" hidden></div></div>`;
   document.body.style.background = '#121314';
-  hmDraw(); hmSavedLine();
+  hmDraw(); hmSavedLine(); hmShowCam();
   window.scrollTo(0, top ? 0 : y);
 }
 async function renderHome(){
@@ -1043,21 +1224,23 @@ async function renderHome(){
 }
 // Back from another app: a new day may have started, or Muse may have sent something.
 async function hmRefresh(){
-  const typing = HM.form || HM.workout || HM.panel || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(HM.look && HM.look.scan && !HM.look.food && HM.look.cam && !(HM.cam && HM.cam.active)){ hmStopCam(); hmScan(); return; }
+  const typing = HM.form || HM.look || HM.workout || HM.panel || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if(typing || HM.sending || !HM.days) return;
   const wasToday = HM.seen === HM.date;
   try{ await hmLoad(); }catch(e){ return; }
-  if(!HM.open || HM.form || HM.workout || HM.panel) return;
+  if(!HM.open || HM.form || HM.look || HM.workout || HM.panel) return;
   if(wasToday) HM.date = hmToday();
   HM.seen = hmToday();
   hmPaint();
 }
 function hmReset(){
   hmLocal.set(HM_SIGNIN, null);
-  Object.assign(HM, {open:false, old:false, setup:null, days:null, date:null, draft:{}, form:null, workout:null, panel:null, failed:false, settingsOpen:false});
+  hmStopCam();
+  Object.assign(HM, {open:false, old:false, setup:null, days:null, date:null, draft:{}, form:null, look:null, workout:null, panel:null, failed:false, settingsOpen:false});
 }
 const hmMonthEnd = s => { const d = hmDate(s); return localISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); };
-function hmGoDay(d){ HM.date = d; HM.seen = hmToday(); HM.form = null; HM.workout = null; HM.draft = {}; hmPaint(true); }
+function hmGoDay(d){ HM.date = d; HM.seen = hmToday(); HM.form = null; HM.workout = null; HM.look = null; HM.draft = {}; hmStopCam(); hmPaint(true); }
 const hmRead = id => { const v = parseFloat(String(HM.draft[id] ?? '').replace(/,/g, '')); return isFinite(v) && v >= 0 ? v : 0; };
 
 const HM_DO = {
@@ -1065,7 +1248,7 @@ const HM_DO = {
   step: b => hmGoDay(hmShift(HM.date, Number(b.dataset.v))),
   today: () => hmGoDay(hmToday()),
   day: b => hmGoDay(b.dataset.v),
-  clients: () => { HM.open = false; document.body.style.background = ''; render().then(() => window.scrollTo(0, 0)); },
+  clients: () => { HM.open = false; HM.look = null; hmStopCam(); document.body.style.background = ''; render().then(() => window.scrollTo(0, 0)); },
   signOut: b => {
     const drafts = Object.keys(savedDraftEdits()).length;
     if((HM.unsent.length || drafts) && !b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Tap again to sign out'; hmFlash(HM.unsent.length ? 'Unsent changes stay on this device until you sign in again.' : 'Plan edits you have not approved will be erased.'); return; }
@@ -1081,9 +1264,15 @@ const HM_DO = {
     hmSave({date: HM.date, add: [{id: hmId(), n: u[0], k: u[1], p: u[2], c: u[3], f: u[4]}]});
     hmPaint(); hmFlash(`Added ${u[0]}.`);
   },
+  look: () => { HM.look = {q: ''}; hmPaint(); document.getElementById('lkQ').focus(); },
+  scan: () => { HM.look = {scan: true, msg: 'Starting the camera…'}; hmPaint(); hmScan(); },
+  closeLook: () => { hmStopCam(); HM.look = null; hmPaint(); },
+  lookBack: () => { HM.look.food = null; hmPaint(); },
+  pickFood: b => hmPick(HM.look.found[b.dataset.v]),
   newFood: () => { HM.form = 'new'; HM.draft = {}; hmPaint(); document.getElementById('fn').focus(); },
   editFood: b => {
     const f = (hmDay(HM.date).food || []).find(x => x.id === b.dataset.v);
+    hmStopCam(); HM.look = null;
     HM.form = f.id; HM.draft = {fn: f.n, fk: f.k, fp: f.p, fc: f.c, ff: f.f};
     hmPaint(); document.getElementById('hmFoodForm').scrollIntoView({block:'center'});
   },
@@ -1140,8 +1329,8 @@ const HM_DO = {
   },
   saveSettings: async b => {
     const root = document.getElementById('hmSettings'), v = id => parseFloat(root.querySelector('#' + id).value.replace(/,/g, '')) || 0;
-    const targets = Object.fromEntries(HM_TYPES.map(([k]) => [k, Object.fromEntries(HM_MACROS.map(m => [m[0], v(`t-${k}-${m[0]}`)]))])), clientId = root.querySelector('#sClient').value;
-    if(!await saveWith(b, () => hmSaveSetup(s => { s.targets = targets; s.clientId = clientId; }))) return;
+    const targets = Object.fromEntries(HM_TYPES.map(([k]) => [k, Object.fromEntries(HM_MACROS.map(m => [m[0], v(`t-${k}-${m[0]}`)]))])), clientId = root.querySelector('#sClient').value, foodKey = root.querySelector('#sKey').value.trim();
+    if(!await saveWith(b, () => hmSaveSetup(s => { s.targets = targets; s.clientId = clientId; s.foodKey = foodKey; }))) return;
     await renderHome(); hmFlash('Saved.');
   },
   dropUsual: async b => {
@@ -1206,9 +1395,62 @@ document.addEventListener('input', e => {
   else if(t.id === 'leEnd') HM.listEdit.end = t.value;
   else if(t.id === 'hmLift'){ HM.lift = t.value; hmPaint(); }
   else if(/^(fn|f[kpcf]|weigh|sRules)$/.test(t.id)) HM.draft[t.id] = t.value;
+  else if(t.id === 'lkQ') HM.look.q = t.value;
+  else if(t.id === 'lkCode') HM.look.code = t.value;
+  else if(t.id === 'lkKeep') HM.look.keep = t.checked;
+  else if(t.id === 'lkCount' || t.id === 'lkUnit'){
+    if(t.id === 'lkUnit') HM.look.unit = Number(t.value); else HM.look.count = t.value;
+    document.getElementById('lkSum').textContent = hmLookSum(hmAmount(HM.look.food, HM.look.unit, parseFloat(HM.look.count) || 0));
+  }
   else if(t.id === 'fkeep') HM.draft.fkeep = t.checked;
 });
 document.addEventListener('change', e => { if(HM.open && /^sFile0?$/.test(e.target.id) && e.target.files[0]) hmLoadFile(e.target.files[0], e.target.id.replace('sFile', 'sFileMsg')); });
+document.addEventListener('change', async e => {
+  const t = e.target, look = HM.look;
+  if(!HM.open || t.id !== 'lkPhoto' || !t.files[0]) return;
+  hmSay('Reading the photo…');
+  try{
+    const code = await hmReadCode(t.files[0]);
+    t.value = '';
+    if(HM.look !== look) return;
+    if(code){ look.missed = null; await hmFound(code); }
+    else hmSay("Couldn't find a barcode in that photo. Fill the frame with it, or type the numbers.");
+  }catch(err){ console.error(err); hmSay("Couldn't read that photo. Type the numbers instead."); }
+});
+document.addEventListener('submit', async e => {
+  const look = HM.look;
+  if(!look || !['hmFind', 'hmCode', 'hmPortion'].includes(e.target.id)) return;
+  e.preventDefault();
+  if(e.target.id === 'hmCode'){
+    const code = (look.code || '').replace(/\D/g, '');
+    if(!/^\d{8,14}$/.test(code)) return hmSay('Type all the numbers, usually 12 of them.');
+    look.missed = null;
+    return hmFound(code);
+  }
+  if(e.target.id === 'hmFind'){
+    const q = (look.q || '').trim();
+    if(q.length < 2 || look.busy) return;
+    look.busy = true; look.msg = ''; look.found = null;
+    document.activeElement.blur(); hmPaint();
+    try{ look.found = await hmByName(q); look.msg = look.found.length ? '' : 'Nothing found. Try fewer words, or type it in.'; }
+    catch(err){ console.error(err); look.msg = hmWhy(err); }
+    look.busy = false;
+    if(HM.look === look) hmPaint();
+    return;
+  }
+  const count = parseFloat(look.count), f = look.food;
+  if(!(count > 0)) return hmFlash('Say how many.');
+  const v = hmAmount(f, look.unit, count), unit = f.units[look.unit][0];
+  if(v[0] > 10000 || v.slice(1).some(x => x > 2000)) return hmFlash('That amount looks too big.');
+  const name = `${f.n}${f.brand && !f.n.toLowerCase().includes(f.brand.toLowerCase()) ? ', ' + f.brand : ''}, ${hmNum(count)} ${unit}`.slice(0, 160);
+  hmSave({date: HM.date, add: [{id: hmId(), n: name, k: v[0], p: v[1], c: v[2], f: v[3]}]});
+  if(look.keep) hmKeepUsual(name, v);
+  HM.look = null; hmPaint(); hmFlash(`Added ${f.n}.`);
+});
+function hmKeepUsual(name, v){
+  hmSaveSetup(s => { s.usuals = s.usuals.filter(u => hmPlain(u[0]) !== hmPlain(name)).concat([[name.slice(0, 160), ...v]]); })
+    .then(() => { if(HM.open && !HM.form && !HM.look && !HM.workout && !HM.panel) hmPaint(); }).catch(() => hmFlash('Added, but not saved as a usual. Try again.'));
+}
 document.addEventListener('submit', e => {
   if(e.target.id !== 'hmFoodForm') return;
   e.preventDefault();
@@ -1216,7 +1458,7 @@ document.addEventListener('submit', e => {
   if(!name) return hmFlash('Give it a name.');
   if(v[0] > 10000 || v.slice(1).some(x => x > 2000)) return hmFlash('One of those numbers looks too big.');
   hmSave({date: HM.date, add: [{id: editing ? HM.form : hmId(), n: name.slice(0, 160), k: v[0], p: v[1], c: v[2], f: v[3]}]});
-  if(!editing && d.fkeep) hmSaveSetup(s => { s.usuals = s.usuals.filter(u => hmPlain(u[0]) !== hmPlain(name)).concat([[name.slice(0, 160), ...v]]); }).then(() => { if(HM.open && !HM.form) hmPaint(); }).catch(() => hmFlash('Added, but not saved as a usual. Try again.'));
+  if(!editing && d.fkeep) hmKeepUsual(name, v);
   HM.form = null; HM.draft = {}; hmPaint(); hmFlash(editing ? 'Changed.' : `Added ${name}.`);
 });
 window.addEventListener('online', () => { if(HM.open) hmSend(); });
@@ -2777,6 +3019,7 @@ document.addEventListener('focusin', (e)=>{
 // Coming back to the app from Muse: show a plan that arrived meanwhile, unless something is being edited.
 document.addEventListener('visibilitychange', async ()=>{
   if(!document.hidden && HM.open) return hmRefresh();
+  if(document.hidden && HM.cam) hmStopCam();
   if(document.hidden || state.role !== 'coach' || state.draft || state.showAddClient || state.editingClientId) return;
   const before = JSON.stringify((state.drafts||[]).map(d=>d.id));
   await loadDrafts().catch(()=>{});
