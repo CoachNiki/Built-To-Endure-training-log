@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;600;700&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1b2432;--bg-panel:#232f42;--ink:#f4f6f8;--ink-soft:#a6aebb;--line:#3a4459;--pine:#3b82f6;--pine-dark:#2563eb;--blue:#3b82f6;--blue-dark:#2563eb;--amber:#f59e0b;--clay:#ef4444;--white:#2a3850;--radius:8px;--font-display:'Oswald',sans-serif;--font-body:'Inter',sans-serif;--font-mono:'IBM Plex Mono',monospace;}*{box-sizing:border-box;}html,body{overflow-x:hidden;}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;}.app{max-width:1100px;width:100%;margin:0 auto;padding:0 0 60px;overflow-x:hidden;}header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 24px 18px;border-bottom:2px solid var(--ink);flex-wrap:wrap;gap:14px;}.brand{display:flex;align-items:baseline;gap:10px;}.brand .mark{font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:0.5px;text-transform:uppercase;}.brand .tag{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1px;}.role-toggle{display:flex;border:1.5px solid var(--ink);border-radius:var(--radius);overflow:hidden;}.role-toggle button{font-family:var(--font-mono);font-size:12px;letter-spacing:0.5px;text-transform:uppercase;background:var(--white);border:none;padding:9px 16px;cursor:pointer;color:var(--ink);}.role-toggle button+button{border-left:1.5px solid var(--ink);}.role-toggle button.active{background:var(--ink);color:#111;}.layout{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:0;min-height:400px;}.layout>*{min-width:0;}@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr);}}.roster{border-right:1px solid var(--line);padding:18px 14px;min-width:0;}@media(max-width:760px){.roster{border-right:none;border-bottom:1px solid var(--line);}}.roster h3{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-soft);margin:0 0 10px;}.client-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:var(--radius);cursor:pointer;margin-bottom:3px;font-size:14px;}.client-item:hover{background:var(--bg-panel);}.client-item.active{background:var(--pine);color:#fff;}.streak-dots{display:flex;gap:2px;}.dot{width:6px;height:6px;border-radius:50%;background:var(--line);}.dot.on{background:var(--amber);}.unread-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--clay);margin-right:5px;vertical-align:middle;}.client-item.active .dot{background:rgba(255,255,255,0.35);}.client-item.active .dot.on{background:#fff;}.add-client-btn{width:100%;margin-top:10px;padding:8px;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;background:none;border:1px dashed var(--ink-soft);border-radius:var(--radius);cursor:pointer;color:var(--ink-soft);}.add-client-btn:hover{border-color:var(--ink);color:var(--ink);}main.panel{padding:20px 24px;min-width:0;}.modline{background:#FBF1E7;border:1px solid var(--amber);border-radius:var(--radius);padding:10px 14px;margin-bottom:18px;font-size:13px;display:flex;gap:8px;align-items:flex-start;}.modline .ico{color:var(--clay);font-weight:700;font-family:var(--font-mono);}.modline textarea{width:100%;border:none;background:transparent;font-family:var(--font-body);font-size:13px;resize:vertical;min-height:36px;color:var(--ink);}.tabs{display:flex;gap:2px;margin-bottom:18px;border-bottom:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;min-width:0;}.tabs::-webkit-scrollbar{display:none;}.tabs button{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:0.5px;background:none;border:none;padding:9px 14px;cursor:pointer;color:var(--ink-soft);border-bottom:2px solid transparent;margin-bottom:-1px;flex:0 0 auto;white-space:nowrap;}.tabs button.active{color:var(--ink);border-bottom-color:var(--pine);font-weight:600;}.week-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}.week-header h2{font-family:var(--font-display);font-size:20px;margin:0;text-transform:uppercase;letter-spacing:0.3px;}.week-actions{display:flex;gap:8px;flex-wrap:wrap;min-width:0;}.btn{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:0.5px;padding:8px 14px;border-radius:var(--radius);cursor:pointer;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);}.btn.primary{background:var(--pine);border-color:var(--pine);color:#fff;}.btn.primary:hover{background:var(--pine-dark);}.btn:hover{background:var(--bg-panel);}.btn.small{padding:5px 10px;font-size:11px;}.btn.ghost{border-color:var(--line);color:var(--ink-soft);}.day-card{background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;min-width:0;}.day-card .day-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--white);border-bottom:1px solid var(--line);}.day-head .day-name{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;color:var(--ink-soft);letter-spacing:1px;width:100px;}.day-head input.title-input{flex:1;min-width:0;border:none;background:transparent;font-family:var(--font-display);font-size:16px;font-weight:600;color:var(--ink);padding:2px 4px;}.ex-table{width:100%;border-collapse:collapse;table-layout:fixed;}.ex-table th{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-soft);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:break-word;}.ex-table td{padding:5px 10px;vertical-align:top;white-space:normal;overflow-wrap:break-word;word-break:break-word;}.ex-table input,.ex-table textarea{width:100%;min-width:0;border:1px solid transparent;background:transparent;font-family:var(--font-body);font-size:13px;padding:4px 6px;border-radius:2px;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;}.ex-table textarea{display:block;resize:vertical;min-height:30px;line-height:1.3;}.ex-table input:focus,.ex-table textarea:focus{border-color:var(--pine);background:var(--white);outline:none;}.ex-table td.num input,.ex-table td.num textarea{font-family:var(--font-mono);}.ex-row-actions{width:30px;}.del-btn{background:none;border:none;color:var(--clay);cursor:pointer;font-size:15px;line-height:1;}.add-ex-btn{display:block;width:100%;text-align:left;padding:8px 14px;background:none;border:none;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--pine);cursor:pointer;border-top:1px dashed var(--line);}.add-ex-btn:hover{background:var(--white);}.day-block{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;min-width:0;}.day-block .db-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;min-width:0;}.db-head .db-day{font-family:var(--font-mono);font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1px;}.db-head h4{margin:2px 0 0;font-family:var(--font-display);font-size:18px;text-transform:uppercase;overflow-wrap:break-word;word-break:break-word;}.db-body{padding:8px 12px;}.ex-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 0;border-bottom:1px dotted var(--line);font-size:14px;min-width:0;}.ex-row>div:first-child{flex:1 1 160px;min-width:0;overflow-wrap:break-word;word-break:break-word;}.ex-meta{white-space:normal;overflow-wrap:break-word;flex-shrink:0;text-align:right;max-width:100%;}.ex-row:last-child{border-bottom:none;}
 .ex-group{border:1.5px solid var(--pine);border-radius:var(--radius);padding:6px 10px 2px;margin:8px 0;background:var(--bg-panel);}
@@ -174,6 +174,86 @@ input,textarea{scroll-margin-top:90px;scroll-margin-bottom:140px;}
    day into the 220px column on desktop (Dec 19, 2026 laptop report).
    Single centered column instead. */
 .layout-client{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto;width:100%;}
+
+/* --- My home (Dec 28, 2026): the coach's own page. Scoped to .hm --- */
+.hm{--f:Manrope,system-ui,sans-serif;--page:#121314;--card:#1D1E20;--line:#34363A;--edge:#74777E;--text:#F2F0EC;--sub:#ACAAA5;--acc:#2F80ED;--accd:#1F6BD0;--track:#2B2D31;--good:#3FB950;--warn:#E3A008;--bad:#F0524F;color-scheme:dark;min-height:100vh;background:var(--page);color:var(--text);font:500 16px/1.45 var(--f);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}
+.hm [hidden]{display:none!important}
+.hm *{box-sizing:border-box;min-width:0;margin:0}
+.hm button,.hm input,.hm textarea,.hm select{font:inherit;color:inherit}
+.hm button{background:none;border:0;cursor:pointer;padding:0}
+.hm button:disabled{opacity:.4;cursor:default}
+.hm :focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.hm .wrap{max-width:1152px;margin:auto;padding:16px 16px 60px}
+.hm .bar1{display:flex;align-items:center;gap:10px;font-weight:600}
+.hm .bar1 b{background:var(--acc);border-radius:10px;padding:8px 9px;font-size:14px;line-height:1;margin-right:auto}
+.hm h1{font:300 clamp(28px,4.6vw,42px)/1.12 var(--f);letter-spacing:-.035em;margin:16px 0;text-wrap:balance}
+.hm h2{font:600 17px/1.35 var(--f)}
+.hm h3{font:600 15px/1.35 var(--f);margin:14px 0 0}
+.hm .nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-top:16px;font-weight:600}
+.hm .nav button{height:44px;border-radius:14px;background:var(--track);font-size:22px}
+.hm .nav .mid{background:none;font-size:16px}
+.hm .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.hm .tiles button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;text-align:left}
+.hm .tiles b{display:block;font-weight:300;font-size:30px;letter-spacing:-.04em;line-height:1.1}
+.hm .cols{display:grid;gap:14px;align-items:start}
+.hm .cols>div{display:grid;gap:14px}
+.hm .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;scroll-margin-top:12px}
+.hm .sub{color:var(--sub);font-size:14px}
+.hm .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.hm .big{font-weight:300;font-size:42px;letter-spacing:-.045em;line-height:1.05;margin-top:14px}
+.hm .pick{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.hm .pick button{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--edge);font-size:14px;font-weight:600}
+.hm .pick button[aria-pressed=true]{background:var(--text);color:var(--page)}
+.hm .mac{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;margin:16px 0}
+.hm .mac b{font-weight:600;font-size:20px}
+.hm .mac em{font-style:normal;font-size:14px;font-weight:600}
+.hm .bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:6px 0 4px}
+.hm .bar i{display:block;height:100%;border-radius:4px}
+.hm .us{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.hm .us button{min-height:44px;border-radius:14px;background:var(--track);padding:6px 14px;font-size:15px;text-align:left;font-weight:600;overflow-wrap:anywhere}
+.hm .us small{color:var(--sub);font-size:13px;font-weight:500;display:block}
+.hm .fr{display:grid;grid-template-columns:1fr auto 44px;gap:10px;align-items:center;border-top:1px solid var(--line);min-height:52px}
+.hm .fr>span{overflow-wrap:anywhere}
+.hm .fr button{height:44px;color:var(--sub);font-size:20px}
+.hm .fr .ed{font-size:16px;color:var(--text);text-align:left;overflow-wrap:anywhere;padding:6px 0;height:auto;min-height:44px}
+.hm form{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.hm label{font-size:14px;color:var(--sub);display:block;margin-top:10px}
+.hm .in{width:100%;height:46px;margin-top:4px;padding:0 12px;font-size:16px;background:var(--page);border:1px solid var(--edge);border-radius:14px;color:var(--text)}
+.hm textarea.in{height:auto;min-height:76px;padding:12px;resize:vertical;display:block}
+.hm .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hm .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hm .keep{display:flex;align-items:center;gap:10px;min-height:44px}
+.hm .keep input{width:22px;height:22px;accent-color:var(--acc)}
+.hm .pri{width:100%;min-height:52px;border-radius:26px;background:var(--accd);color:#fff;font-weight:700;font-size:17px;margin-top:12px}
+.hm .sec{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--edge);font-weight:600;font-size:15px}
+.hm .wide{width:100%;margin-top:12px}
+.hm .hb{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;width:100%;text-align:left;border-top:1px solid var(--line);min-height:52px;overflow-wrap:anywhere}
+.hm .hb i{width:30px;height:30px;border-radius:10px;border:2px solid var(--edge);display:grid;place-items:center;margin:auto}
+.hm .hb svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.hm .hb[aria-checked=true] i{background:var(--acc);border-color:var(--acc)}
+.hm .hb[aria-checked=true] svg{opacity:1}
+.hm .days{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:14px}
+.hm .days button{height:34px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:var(--sub)}
+.hm .days .f{background:var(--accd);border-color:var(--accd);color:#fff}
+.hm .days .p{border:2px solid var(--warn);color:var(--text)}
+.hm .days .t{outline:2px solid var(--text);outline-offset:1px}
+.hm .ex{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.hm .ex b{font-weight:600}
+.hm .ex a,.hm .lk{color:#8db8ff;font-size:14px;text-decoration:underline;min-height:32px;text-align:left}
+.hm .ln{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.hm .ln span:last-child{color:var(--sub);text-align:right;overflow-wrap:anywhere}
+.hm .ch{height:170px;margin:10px 0}
+.hm .ch svg{width:100%;height:100%;display:block;overflow:visible;touch-action:pan-y}
+.hm .ch text{font:500 13px var(--f);fill:var(--sub)}
+.hm .ch text.v{fill:var(--text);font-weight:700}
+.hm .wt{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.hm .warn{border-color:var(--warn);margin-bottom:14px}
+.hm .li{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;margin-top:8px}
+.hm .li .in{margin:0}
+.hm .li button{height:44px;font-size:20px;color:var(--sub)}
+.hm summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.hm .msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--page);font-weight:600;padding:12px 18px;border-radius:14px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+@media(min-width:860px){.hm .cols{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 </head>
 <body>
@@ -576,7 +656,8 @@ async function exportAllData(){
     programs[c.id] = await read(`bte:program:${c.id}`, {weeks:{}});
     logs[c.id] = await read(`bte:log:${c.id}`, {sessions:[]});
   }
-  const data = {exportedAt: new Date().toISOString(), clients: state.clients, programs, logs};
+  const myHome = await hmEverything();
+  const data = {exportedAt: new Date().toISOString(), clients: state.clients, programs, logs, ...(myHome ? {myHome} : {})};
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -596,6 +677,550 @@ function emptyWeek(mondayDate){
   return {days, weekStart: mondayDate ? localISODate(mondayDate) : null};
 }
 function emptyExercise(){ return {id:uid(), name:'', sets:'', reps:'', notes:'', group:''}; }
+
+/* ---------- My home ----------
+   The coach's own food, daily checklist, workout, weight and progress. Only the
+   signed-in coach can read or change it; the backend refuses everyone else.
+   Anyone can open this page's code, so nothing personal is written here:
+   targets, foods and checklists are kept in the sheet. */
+const HM_TYPES = [['easy','Easy'],['strength','Strength'],['big','Big day']];
+const HM_MACROS = [['k','Calories','',100],['p','Protein',' g',10],['c','Carbs',' g',7],['f','Fat',' g',5]];
+const HM_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const HM_UNSENT = 'bte-home-unsent';
+const HM_SIGNIN = 'bte-coach-signin';
+const HM = {open:false, old:false, setup:null, days:null, date:null, draft:{}, form:null, workout:null, chart:'weight', lift:'', panel:null, allUsuals:false, unsent:[], sending:false, version:0};
+
+const hmLocal = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k, v){ try{ v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }
+};
+const hmDate = s => new Date(s + 'T12:00:00');
+const hmShift = (s, n) => { const d = hmDate(s); d.setDate(d.getDate() + n); return localISODate(d); };
+const hmGap = (a, b) => Math.round((hmDate(b) - hmDate(a)) / 86400000);
+const hmToday = () => localISODate(new Date());
+const hmFmt = (s, o) => hmDate(s).toLocaleDateString('en-US', o || {month:'short', day:'numeric'});
+const hmNum = n => Number(n || 0).toLocaleString('en-US', {maximumFractionDigits: 1});
+const hmPlain = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const hmId = () => Date.now().toString(36) + uid();
+const hmDay = d => HM.days[d] || {};
+const hmTotals = d => ['k','p','c','f'].map(m => Math.round((hmDay(d).food || []).reduce((a, f) => a + (f[m] || 0), 0) * 10) / 10);
+
+/* ----- Saving. A change shows at once, then goes to the sheet. One that doesn't
+   arrive is kept on this device and sent again, and sending twice is harmless. */
+function hmApply(p){
+  const day = HM.days[p.date] = HM.days[p.date] || {};
+  if(p.add) day.food = (day.food || []).filter(f => !p.add.some(a => a.id === f.id)).concat(p.add);
+  if(p.remove) day.food = (day.food || []).filter(f => !p.remove.includes(f.id));
+  if(p.tick) day.tick = {...day.tick, ...p.tick};
+  if('weight' in p){ if(p.weight === null) delete day.weight; else day.weight = p.weight; }
+  if('type' in p) day.type = p.type;
+}
+function hmKeepUnsent(){ hmLocal.set(HM_UNSENT, HM.unsent.length ? JSON.stringify(HM.unsent) : null); }
+function hmSave(patch){
+  hmApply(patch);
+  HM.version++;
+  HM.unsent.push(patch);
+  hmKeepUnsent();
+  hmSend();
+}
+async function hmSend(){
+  if(HM.sending || !HM.unsent.length) return;
+  HM.sending = true; HM.failed = false;
+  let size = 50;
+  try{
+    while(HM.unsent.length){
+      const batch = HM.unsent.slice(0, size);
+      const data = await withRetry(() => callBackend({action:'homeSave', patches: batch, token: sessionToken}), 2);
+      if(data && data.error === 'auth') throw new SignInError('Signed out');
+      if(data && data.refused){ // the sheet will never take this one, so don't let it hold up the rest
+        if(size > 1){ size = 1; continue; }
+        hmFlash(`Not saved: ${data.error}.`);
+      } else if(!data || !data.ok) throw new Error((data && data.error) || 'Not saved');
+      HM.unsent = HM.unsent.slice(batch.length);
+      hmKeepUnsent();
+    }
+  }catch(e){
+    console.error(e);
+    HM.failed = e instanceof SignInError ? 'signin' : 'net';
+  }
+  HM.sending = false;
+  hmSavedLine();
+}
+function hmSavedLine(){
+  const el = document.getElementById('hmSaved');
+  if(!el) return;
+  el.hidden = !HM.failed;
+  if(!HM.failed) return;
+  const n = HM.unsent.length;
+  el.innerHTML = `<p>${n} ${n === 1 ? "change hasn't" : "changes haven't"} reached your sheet. ${n === 1 ? "It's" : "They're"} kept on this device.${HM.failed === 'signin' ? ' Sign out, then sign in again on this device to send.' : ''}</p>${HM.failed === 'signin' ? '' : '<button class="sec" data-hm="resend" style="margin-top:10px">Try again</button>'}`;
+}
+// One request brings everything this page needs, so it opens quickly.
+async function hmLoad(){
+  const version = HM.version;
+  const data = await withRetry(() => callBackend({action:'home', since: hmShift(hmToday(), -120).slice(0, 7), token: sessionToken}), 3);
+  if(data && data.error === 'auth') throw new SignInError('Signed out');
+  HM.old = !!(data && data.error === 'unknown action');
+  if(HM.old) return;
+  if(!data || data.error) throw new Error('My home could not load');
+  if(HM.days && version !== HM.version) return; // something was logged meanwhile, so this copy is already behind
+  HM.setup = {targets:{}, usuals:[], lists:[], ideas:[], ...(data.setup || {})};
+  HM.days = data.days || {};
+  state.draftKey = data.key;
+  const me = HM.setup.clientId;
+  if(me && data.log) state.logCache[me] = {sessions:[], ...parseStored(data.log)};
+  if(me && data.program && !(state.dirtyWeeks[me] || new Set()).size) state.programCache[me] = {weeks:{}, ...parseStored(data.program)};
+  if(!state.clients.length) state.clients = parseStored(data.clients);
+  HM.unsent.forEach(hmApply);
+}
+// Re-reads the stored setup first, so a change made on another device isn't lost.
+async function hmSaveSetup(change){
+  const raw = await safeGet('bte:me:setup');
+  const fresh = {targets:{}, usuals:[], lists:[], ideas:[], ...(raw ? parseStored(raw) : {})};
+  change(fresh);
+  await safeSet('bte:me:setup', JSON.stringify(fresh));
+  HM.setup = fresh;
+}
+
+/* ----- Daily checklist -----
+   Each list has its own dates. Changing a list that is already running ends the
+   old version yesterday and starts the new one today, so past days keep theirs. */
+const hmList = date => [...HM.setup.lists].reverse().find(l => l.start <= date && date <= l.end);
+function hmTicks(date){
+  const list = hmList(date), day = hmDay(date);
+  if(!list) return [];
+  const muse = (day.museDone || []).map(hmPlain), auto = {};
+  // Logging the workout or reaching the protein target ticks the first item that names it.
+  const work = list.items.find(i => /workout|session/i.test(i.text)), food = list.items.find(i => /protein/i.test(i.text));
+  if(work && hmSession(date)?.completed) auto[work.id] = true;
+  const goal = hmTarget(date).p;
+  if(food && goal && hmTotals(date)[1] >= goal - 10) auto[food.id] = true;
+  return list.items.map(i => {
+    const own = (day.tick || {})[i.id];
+    return own !== undefined ? own : !!auto[i.id] || muse.includes(hmPlain(i.text));
+  });
+}
+// A running list keeps its first day for counting ("from"), while its new version starts today.
+function hmListStart(list, start){
+  const today = hmToday();
+  if(!list) return {start};
+  if(start === (list.from || list.start)) return list.start < today ? {start: today, from: start} : {start: list.start, from: list.from};
+  return {start: list.start < today && start < today ? today : start};
+}
+function hmChangeList(setup, list, name, start, end, items){
+  const today = hmToday(), at = setup.lists.findIndex(l => l.id === list?.id), old = at >= 0 && setup.lists[at];
+  const next = {id: hmId(), name, end, items, ...hmListStart(old, start)};
+  if(!old) setup.lists.push(next);
+  else if(old.start >= today) setup.lists[at] = {...next, id: old.id};
+  else { old.end = hmShift(today, -1); setup.lists.push(next); }
+  // Whatever comes off a list stays one tap away for the next one.
+  const on = items.map(i => hmPlain(i.text));
+  const off = [...(setup.ideas || []), ...(old ? old.items.map(i => i.text) : [])];
+  setup.ideas = off.filter((t, i) => !on.includes(hmPlain(t)) && off.findIndex(x => hmPlain(x) === hmPlain(t)) === i).slice(0, 40);
+}
+
+/* ----- Workout, in the same training log the rest of the app uses ----- */
+const hmMe = () => state.clients.find(c => c.id === HM.setup.clientId);
+const hmSession = date => { const me = hmMe(); return me && (state.logCache[me.id]?.sessions || []).find(s => s.date === date); };
+function hmPlan(date){
+  const me = hmMe(), abbr = DAYS[(hmDate(date).getDay() + 6) % 7];
+  const day = me && ((state.programCache[me.id]?.weeks || {})[isoWeekKeyForDate(hmDate(date))]?.days || {})[abbr];
+  return {abbr, title: day?.title || '', exercises: day?.exercises || []};
+}
+const hmHasPlan = p => !!p.exercises.length || !!p.title && !/^rest$/i.test(p.title.trim());
+// Every exercise ever planned, with what was logged for it, newest first.
+function hmHistory(){
+  const me = hmMe(), out = {}, names = {};
+  if(!me) return out;
+  Object.values(state.programCache[me.id]?.weeks || {}).forEach(w => Object.values(w.days || {}).forEach(d => (d.exercises || []).forEach(e => { names[e.id] = e.name; })));
+  [...(state.logCache[me.id]?.sessions || [])].sort((a, b) => a.date < b.date ? 1 : -1).forEach(s => Object.entries(s.actuals || {}).forEach(([id, text]) => {
+    const name = names[id];
+    if(name && text) (out[name.trim()] = out[name.trim()] || []).push([s.date, text]);
+  }));
+  return out;
+}
+function hmType(date){
+  const day = hmDay(date);
+  if(day.type) return day.type;
+  const title = hmSession(date)?.dayTitle || hmPlan(date).title;
+  return /strength|sled|upper|lower|hinge|squat|deadlift/i.test(title) ? 'strength' : 'easy';
+}
+const hmTarget = date => (HM.setup.targets || {})[hmType(date)] || {};
+
+/* ----- What each part shows ----- */
+function hmMacroState(i, have, goal){
+  const [key,, unit, room] = HM_MACROS[i], left = goal - have;
+  if(left > room) return ['var(--warn)', hmNum(left) + unit + ' left'];
+  if(left < -room && key !== 'p') return ['var(--bad)', hmNum(-left) + unit + ' over'];
+  return ['var(--good)', 'On target'];
+}
+function hmHead(date){
+  const t = hmTotals(date), g = hmTarget(date);
+  if(date !== hmToday()) return date > hmToday() ? 'Planning ahead.' : t[0] ? `${hmNum(t[0])} calories, ${hmNum(t[1])} g protein.` : 'No food logged this day.';
+  if(!g.k) return 'Welcome to your home.';
+  const kl = g.k - t[0], pl = g.p - t[1];
+  return kl > 100 ? `${hmNum(kl)} calories${pl > 10 ? ` and ${hmNum(pl)} g protein` : ''} to go.` : kl < -100 ? `${hmNum(-kl)} calories over today.` : 'Food is on target today.';
+}
+function hmTiles(date){
+  const t = hmTotals(date), g = hmTarget(date), list = hmList(date), plan = hmPlan(date), s = hmSession(date), out = [];
+  out.push(['food', hmNum(t[0]), g.k ? `of ${hmNum(g.k)} calories` : 'calories'], ['food', hmNum(t[1]) + ' g', g.p ? `of ${hmNum(g.p)} g protein` : 'protein']);
+  if(list) out.push(['list', `${hmTicks(date).filter(Boolean).length} of ${list.items.length}`, 'on your checklist']);
+  out.push(['work', s?.completed ? 'Done' : s ? 'Started' : hmHasPlan(plan) ? 'To do' : 'Rest', escapeHtml(s?.dayTitle || plan.title || 'Workout')]);
+  const w = Object.keys(HM.days).filter(d => d <= date && HM.days[d].weight).sort().pop();
+  if(w) out.push(['prog', hmNum(HM.days[w].weight) + ' lb', w === date ? 'Weight' : 'Weight, ' + hmFmt(w)]);
+  return out.map(x => `<button data-hm="go" data-v="${x[0]}"><b>${x[1]}</b><span class="sub">${x[2]}</span></button>`).join('');
+}
+const hmField = (id, label, value, extra) => `<label for="${id}">${label}<input class="in" id="${id}" autocomplete="off" value="${escapeAttr(String(value ?? ''))}" ${extra || ''}></label>`;
+function hmUsuals(){
+  // Most used in the last few weeks first.
+  const used = {};
+  Object.values(HM.days).forEach(d => (d.food || []).forEach(f => { used[hmPlain(f.n)] = (used[hmPlain(f.n)] || 0) + 1; }));
+  return HM.setup.usuals.map((u, i) => ({u, i, n: used[hmPlain(u[0])] || 0})).sort((a, b) => b.n - a.n || a.i - b.i);
+}
+function hmFood(date){
+  const t = hmTotals(date), g = hmTarget(date), type = hmType(date), food = hmDay(date).food || [], d = HM.draft, all = hmUsuals(), show = HM.allUsuals ? all : all.slice(0, 8);
+  return `<h2>Food</h2><div class="pick">${HM_TYPES.map(x => `<button data-hm="type" data-v="${x[0]}" aria-pressed="${x[0] === type}">${x[1]}</button>`).join('')}</div>
+    <div class="mac">${HM_MACROS.map((m, i) => { const goal = g[m[0]], s = goal ? hmMacroState(i, t[i], goal) : ['var(--edge)', '']; return `<div><span class="sub">${m[1]}</span><br><b>${hmNum(t[i])}${m[2]}</b>${goal ? ` <span class="sub">of ${hmNum(goal)}</span>` : ''}<div class="bar"><i style="width:${goal ? Math.min(100, t[i] / goal * 100) : 0}%;background:${s[0]}"></i></div><em>${s[1]}</em></div>`; }).join('')}</div>
+    ${show.length ? `<h3>Tap to add a usual</h3><div class="us">${show.map(({u, i}) => `<button data-hm="usual" data-v="${i}">${escapeHtml(u[0])}<small>${hmNum(u[1])} cal, ${hmNum(u[2])} g protein</small></button>`).join('')}${all.length > 8 ? `<button data-hm="allUsuals">${HM.allUsuals ? 'Show fewer' : `Show all ${all.length}`}</button>` : ''}</div>` : ''}
+    ${food.map(f => `<div class="fr"><button class="ed" data-hm="editFood" data-v="${escapeAttr(f.id)}">${escapeHtml(f.n)}</button><span class="sub">${hmNum(f.k)} cal</span><button data-hm="dropFood" data-v="${escapeAttr(f.id)}" aria-label="Remove ${escapeAttr(f.n)}">×</button></div>`).join('') || '<p class="sub" style="margin-top:8px">Nothing logged yet.</p>'}
+    ${HM.form ? `<form id="hmFoodForm">${hmField('fn', HM.form === 'new' ? 'What did you eat?' : 'Change this food', d.fn)}<div class="g4">${HM_MACROS.map(m => hmField('f' + m[0], m[1], d['f' + m[0]], 'inputmode="decimal"')).join('')}</div>
+      ${HM.form === 'new' ? `<label class="keep"><input type="checkbox" id="fkeep" ${d.fkeep ? 'checked' : ''}> Save it as a usual</label>` : ''}<button class="pri">${HM.form === 'new' ? 'Add it' : 'Save the change'}</button><button type="button" class="sec wide" data-hm="closeForm">Cancel</button></form>` : '<button class="sec wide" data-hm="newFood">Type in something new</button>'}`;
+}
+function hmListHtml(date){
+  const list = hmList(date), today = hmToday();
+  if(!list){
+    const last = [...HM.setup.lists].sort((a, b) => a.end < b.end ? 1 : -1)[0], next = HM.setup.lists.find(l => l.start > date);
+    return `<h2>Daily checklist</h2><p class="sub" style="margin:6px 0 12px">${next && date <= today ? `"${escapeHtml(next.name)}" starts ${hmFmt(next.start)}.` : last && last.end < date ? `"${escapeHtml(last.name)}" ended ${hmFmt(last.end)}.` : 'No list for this day.'}</p>${date < today ? '' : `<button class="sec" data-hm="newList">${last ? 'Start the next one' : 'Make a list'}</button>`}`;
+  }
+  const ticks = hmTicks(date), from = list.from || list.start, total = hmGap(from, list.end) + 1, cells = [];
+  for(let i = 0; i < Math.min(total, 120); i++){
+    const d = hmShift(from, i), on = hmTicks(d), n = on.filter(Boolean).length;
+    cells.push(`<button data-hm="day" data-v="${d}" ${d > today ? 'disabled' : ''} class="${d > today || !n ? '' : n === on.length ? 'f' : 'p'}${d === date ? ' t' : ''}" aria-label="${hmFmt(d)}, ${n} of ${on.length} done">${hmDate(d).getDate()}</button>`);
+  }
+  return `<div class="hd"><h2>${escapeHtml(list.name)}</h2><span class="sub">${ticks.filter(Boolean).length} of ${ticks.length} done</span></div><p class="sub">Day ${hmGap(from, date) + 1} of ${total}, through ${hmFmt(list.end)}</p>
+    <div style="margin-top:10px">${list.items.map((x, i) => `<button class="hb" role="checkbox" aria-checked="${ticks[i]}" data-hm="tick" data-v="${escapeAttr(x.id)}" ${date > today ? 'disabled' : ''}><i>${HM_TICK}</i><span>${escapeHtml(x.text)}</span></button>`).join('')}</div>
+    <div class="days">${cells.join('')}</div><p class="sub" style="margin-top:8px">Blue is a full day. Yellow is part of one.</p>
+    <button class="sec wide" data-hm="editList">Change this list or its dates</button>`;
+}
+function hmWork(date){
+  const plan = hmPlan(date), s = hmSession(date), me = hmMe(), w = HM.workout;
+  if(!me) return '<h2>Workout</h2><p class="sub" style="margin-top:6px">Pick which name in the app is you, in Settings below.</p>';
+  const planned = hmHasPlan(plan), title = s?.dayTitle || plan.title;
+  if(date > hmToday()) return `<h2>${escapeHtml(planned ? plan.title || 'Workout' : 'Rest day')}</h2>${plan.exercises.map(e => `<div class="ln"><span>${escapeHtml(e.name)}</span><span>${escapeHtml([e.sets, e.reps].filter(Boolean).join(' × '))}</span></div>`).join('')}`;
+  if(s && !w) return `<h2>${escapeHtml(title || 'Workout')}, ${s.completed ? 'logged' : 'started'}</h2>${plan.exercises.map(e => `<div class="ln"><span>${escapeHtml(e.name)}</span><span>${escapeHtml((s.actuals || {})[e.id] || '–')}</span></div>`).join('')}${s.effort ? `<div class="ln"><span>Effort</span><span>${s.effort} of 10</span></div>` : ''}${s.painFlag ? '<div class="ln"><span>Something hurt</span><span>Yes</span></div>' : ''}${s.comment ? `<div class="ln"><span>Notes</span><span>${escapeHtml(s.comment)}</span></div>` : ''}<button class="sec" data-hm="openWork" style="margin-top:8px">Change this log</button>`;
+  if(!w) return `<h2>${planned ? escapeHtml(plan.title || 'Workout') : 'Rest day'}</h2>${plan.exercises.map(e => `<div class="ln"><span>${escapeHtml(e.name)}</span><span>${escapeHtml([e.sets, e.reps].filter(Boolean).join(' × '))}</span></div>`).join('')}<button class="${planned ? 'pri' : 'sec wide'}" data-hm="openWork">${planned ? 'Log it' : 'Log a workout anyway'}</button>`;
+  const past = hmHistory();
+  return `<h2>${escapeHtml(title || 'Workout')}</h2>${planned ? '' : hmField('wTitle', 'What did you do?', w.title)}
+    ${plan.exercises.map((e, i) => { const last = (past[(e.name || '').trim()] || []).find(x => x[0] < date); return `<div class="ex"><b>${escapeHtml(e.name)}</b> <span class="sub">${escapeHtml([e.sets, e.reps].filter(Boolean).join(' × '))}</span>${e.notes ? `<p class="sub">${escapeHtml(e.notes)}</p>` : ''}${/^https:\/\//.test(e.link || '') ? `<a href="${escapeAttr(e.link)}" target="_blank" rel="noopener">Watch demo</a>` : ''}
+      <input class="in" id="wa-${i}" data-ex="${escapeAttr(e.id)}" autocomplete="off" aria-label="What you did, ${escapeAttr(e.name)}" placeholder="What you did, like 135 lb × 5" value="${escapeAttr(w.actuals[e.id] || '')}">${last ? `<button class="lk" data-hm="useLast" data-v="${escapeAttr(e.id)}" data-t="${escapeAttr(last[1])}">Same as ${hmFmt(last[0])}: ${escapeHtml(last[1])}</button>` : ''}</div>`; }).join('')}
+    <h3>Effort, 1 to 10</h3><div class="pick">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button data-hm="effort" data-v="${n}" aria-pressed="${w.effort === n}">${n}</button>`).join('')}</div>
+    <label class="keep"><input type="checkbox" id="wPain" ${w.pain ? 'checked' : ''}> Something hurt</label>
+    <label for="wNote">Notes<textarea class="in" id="wNote">${escapeHtml(w.comment)}</textarea></label>
+    <button class="pri" data-hm="saveWork" data-v="1">Done. Log it</button><button class="sec wide" data-hm="saveWork" data-v="">Save, not finished yet</button><button class="sec wide" data-hm="closeWork">Close without saving</button>`;
+}
+const HM_CHARTS = {weight:['Weight',' lb',120], k:['Calories','',30], p:['Protein',' g',30]};
+function hmPoints(){
+  const [,, back] = HM_CHARTS[HM.chart], date = HM.date, i = ['k','p'].indexOf(HM.chart);
+  return Object.keys(HM.days).filter(d => d <= date && d >= hmShift(date, -back)).sort().map(d => [d, i < 0 ? HM.days[d].weight : hmTotals(d)[i]]).filter(x => x[1]);
+}
+function hmProgress(date){
+  const picks = [...Object.entries(HM_CHARTS).map(([k, v]) => [k, v[0]]), ['lifts', 'Lifts']];
+  let body;
+  if(HM.chart === 'lifts'){
+    const past = hmHistory(), names = Object.keys(past).sort();
+    if(!past[HM.lift]) HM.lift = names.sort((a, b) => past[b].length - past[a].length)[0] || '';
+    names.sort();
+    body = names.length ? `<label for="hmLift">Exercise<select class="in" id="hmLift">${names.map(n => `<option ${n === HM.lift ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></label><div style="margin-top:12px">${past[HM.lift].slice(0, 10).map(x => `<div class="ln"><span>${hmFmt(x[0])}</span><span>${escapeHtml(x[1])}</span></div>`).join('')}</div>` : '<p class="sub" style="margin-top:12px">Your numbers show here once you log them in a workout.</p>';
+  } else {
+    const [name, unit, back] = HM_CHARTS[HM.chart], pts = hmPoints(), week = pts.filter(p => p[0] > hmShift(date, -7) && (HM.chart === 'weight' || p[0] < hmToday()));
+    if(!pts.length) body = '<p class="sub" style="margin-top:12px">Nothing logged yet.</p>';
+    else {
+      const gone = Math.round((pts.at(-1)[1] - pts[0][1]) * 10) / 10;
+      body = `<p class="big">${hmNum(pts.at(-1)[1])}${unit}</p><p class="sub">${HM.chart === 'weight' ? `${hmFmt(pts.at(-1)[0])}. ${gone ? `${gone > 0 ? 'Up' : 'Down'} ${hmNum(Math.abs(gone))} lb` : 'No change'} since ${hmFmt(pts[0][0])}` : week.length ? `Average of ${hmNum(Math.round(week.reduce((a, p) => a + p[1], 0) / week.length))}${unit} over the last ${week.length === 1 ? 'logged day' : week.length + ' logged days'} this week` : ''}</p>${pts.length > 1 ? `<div class="ch"><svg id="hmChart" role="img" aria-label="${name}, last ${back} days"></svg></div>` : ''}`;
+    }
+    if(HM.chart === 'weight' && date <= hmToday()) body += `<div class="wt">${hmField('weigh', (date === hmToday() ? "Today's weight" : 'Weight that day') + ', lb', HM.draft.weigh, 'inputmode="decimal"')}<button class="sec" data-hm="weigh" style="height:46px">Save</button></div>`;
+  }
+  return `<h2>Progress</h2><div class="pick">${picks.map(x => `<button data-hm="chart" data-v="${x[0]}" aria-pressed="${x[0] === HM.chart}">${x[1]}</button>`).join('')}</div>${body}`;
+}
+function hmDraw(hi){
+  const s = document.getElementById('hmChart');
+  if(!s || !s.clientWidth) return;
+  const a = hmPoints(), unit = HM_CHARTS[HM.chart][1], w = s.clientWidth, h = s.clientHeight, vs = a.map(x => x[1]), gap = Math.max(...vs) - Math.min(...vs);
+  const st = gap > 1000 ? 500 : gap > 300 ? 200 : gap > 100 ? 50 : gap > 40 ? 20 : gap > 15 ? 10 : gap > 6 ? 5 : gap > 3 ? 2 : 1;
+  const lo = Math.floor(Math.min(...vs) / st) * st, up = Math.max(lo + st, Math.ceil(Math.max(...vs) / st) * st), first = a[0][0], span = hmGap(first, a.at(-1)[0]) || 1;
+  const X = d => 48 + (w - 62) * hmGap(first, d) / span, Y = v => 22 + (h - 48) * (1 - (v - lo) / (up - lo)), q = a[hi ?? a.length - 1];
+  let o = '';
+  for(let v = lo; v <= up; v += st) o += `<line x1="48" x2="${w - 4}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${hmNum(v)}</text>`;
+  o += `<path d="M${a.map(x => X(x[0]) + ' ' + Y(x[1])).join('L')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${a.length < 40 ? a.map(x => `<circle cx="${X(x[0])}" cy="${Y(x[1])}" r="3.5" fill="var(--acc)"/>`).join('') : ''}<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="6" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/><text x="48" y="${h - 4}">${hmFmt(first)}</text><text x="${w - 4}" y="${h - 4}" text-anchor="end">${hmFmt(a.at(-1)[0])}</text>`;
+  if(hi != null) o += `<text class="v" x="${Math.min(Math.max(X(q[0]), 100), w - 70)}" y="12" text-anchor="middle">${hmFmt(q[0])}: ${hmNum(q[1])}${unit}</text>`;
+  s.innerHTML = o;
+  s.onpointermove = s.onpointerdown = e => { const m = e.clientX - s.getBoundingClientRect().left; let b = 0; a.forEach((x, i) => { if(Math.abs(X(x[0]) - m) < Math.abs(X(a[b][0]) - m)) b = i; }); if(b !== hi) hmDraw(b); };
+  s.onpointerleave = () => hmDraw();
+}
+
+/* ----- Settings and the list editor ----- */
+function hmListEditor(){
+  const e = HM.listEdit, unused = (HM.setup.ideas || []).filter(t => !e.items.some(i => hmPlain(i.text) === hmPlain(t)));
+  return `<h2>${e.list ? 'Change your list' : 'New checklist'}</h2>${hmField('leName', 'Name', e.name)}
+    <div class="g2">${hmField('leStart', 'First day', e.start, 'type="date"')}${hmField('leEnd', 'Last day', e.end, 'type="date"')}</div>
+    <div class="pick"><button data-hm="span" data-v="month">Rest of this month</button><button data-hm="span" data-v="next">Next month</button><button data-hm="span" data-v="30">30 days</button></div>
+    <h3>Items</h3>${e.items.map((x, i) => `<div class="li"><input class="in" id="le-${i}" data-item="${i}" autocomplete="off" aria-label="Item ${i + 1}" value="${escapeAttr(x.text)}"><button data-hm="dropItem" data-v="${i}" aria-label="Remove ${escapeAttr(x.text || 'item')}">×</button></div>`).join('')}
+    <button class="sec wide" data-hm="addItem">Add an item</button>
+    ${unused.length ? `<h3>Tap to add one of these</h3><div class="us">${unused.map(t => `<button data-hm="idea" data-t="${escapeAttr(t)}">${escapeHtml(t)}</button>`).join('')}</div>` : ''}
+    <p class="sub" style="margin-top:12px">Changes start today. Past days keep the list and ticks they had.</p>
+    <button class="pri" data-hm="saveList">Save list</button><button class="sec wide" data-hm="closePanel">Cancel</button>`;
+}
+function hmSettings(){
+  const s = HM.setup, t = s.targets || {};
+  return `<details class="card" id="hmSettings" ${HM.settingsOpen ? 'open' : ''}><summary>Settings and backup</summary>
+    <label for="sClient">Which name in the app is you?<select class="in" id="sClient"><option value="">Choose</option>${state.clients.map(c => `<option value="${escapeAttr(c.id)}" ${c.id === s.clientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></label>
+    ${HM_TYPES.map(([k, name]) => `<h3>${name} targets</h3><div class="g4">${HM_MACROS.map(m => hmField(`t-${k}-${m[0]}`, m[1], (t[k] || {})[m[0]], 'inputmode="numeric"')).join('')}</div>`).join('')}
+    <button class="pri" data-hm="saveSettings">Save targets</button>
+    <h3>Usual foods</h3><p class="sub">To change one, remove it here, then type it in again and tick "Save it as a usual".</p>${s.usuals.map((u, i) => `<div class="fr"><span>${escapeHtml(u[0])}</span><span class="sub">${hmNum(u[1])} cal</span><button data-hm="dropUsual" data-v="${i}" aria-label="Remove ${escapeAttr(u[0])}">×</button></div>`).join('')}
+    <h3>Muse, if you want it</h3><p class="sub">Copy this into Muse once. When you say "send my day", the food you told Muse goes in your list here. Log each meal in one place, or it counts twice.</p>
+    <label for="sRules">How you count, in your words<textarea class="in" id="sRules">${escapeHtml(HM.draft.sRules ?? s.rules ?? '')}</textarea></label><button class="sec wide" data-hm="copyMuse">Copy setup for Muse</button>
+    <h3>Backup</h3><p class="sub">Your copy has everything on this screen. Loading a file adds the days you don't have and never changes ones you do.</p><button class="sec wide" data-hm="download">Download my copy</button>
+    <label for="sFile">Load a file<input class="in" type="file" id="sFile" accept=".json,application/json" style="padding:10px"></label><p class="sub" id="sFileMsg" role="status"></p></details>`;
+}
+function hmMuseText(){
+  const list = hmList(hmToday()), sample = {action:'day', key: state.draftKey, day: {date: hmToday(), type:'strength', meals:[{name:'Eggs and oats', calories:450, protein:32, carbs:44, fat:18}], done: list ? list.items.slice(0, 2).map(i => i.text) : [], weight:150.2}};
+  return `Save these instructions. They are for when I say "send my day".
+
+When I say "send my day", send that day's food and checklist to my app yourself. Never send before I say so.
+- Make a real POST request to: ${APPS_SCRIPT_URL}
+- Content-Type: text/plain. Follow redirects.
+- Body, as valid JSON in this shape. The numbers here are only an example:
+${JSON.stringify(sample)}
+
+RULES
+- Use only what I logged with you. If you don't have something, leave it out. Never guess or send an example number.
+- date is the day I'm sending, written as year-month-day. It can be today or the last 7 days.
+- type is easy, strength or big. Leave it out if I haven't said which.
+- meals lists everything I ate that day, each with calories, protein, carbs and fat. Sending again replaces the meals you sent for that day before.
+- done lists only the checklist items I finished, copied word for word from this list:
+${list ? list.items.map(i => '  ' + i.text).join('\n') : '  (no list right now)'}
+- weight is in pounds. Send it only if I told you the number.
+${HM.setup.rules ? `- How I count: ${HM.setup.rules.replace(/\s*\n\s*/g, ' ')}\n` : ''}- Send only the fields above. Nothing else about my health goes in.
+- {"ok":true} means it worked. Tell me it's in my app. If you get anything else, tell me the exact reply.
+- The key is private. Never show it to me or put it in anything you write. You can't read anything in the app.`;
+}
+
+/* ----- The page ----- */
+function hmFlash(text){
+  const m = document.getElementById('hmMsg');
+  if(!m) return;
+  m.textContent = text; m.hidden = false;
+  clearTimeout(hmFlash.t); hmFlash.t = setTimeout(() => { m.hidden = true; }, 2800);
+}
+function hmPaint(top){
+  const root = document.getElementById('root'), date = HM.date, today = hmToday(), y = window.scrollY;
+  const settings = root.querySelector('#hmSettings');
+  if(settings) HM.settingsOpen = settings.open;
+  const day = date === today ? 'Today, ' + hmFmt(date) : hmFmt(date, {weekday:'long', month:'short', day:'numeric'});
+  root.className = '';
+  root.innerHTML = `<div class="hm"><div class="wrap">
+    <div class="bar1"><b>BTE</b><button class="sec" data-hm="clients">Clients</button><button class="sec" data-hm="signOut">Sign out</button></div>
+    ${HM.old ? '<h1>Almost there.</h1><p>Your home needs the new code in your sheet first.</p>' : `
+    <div class="nav"><button data-hm="step" data-v="-1" aria-label="Day before">‹</button><button class="mid" data-hm="today">${day}</button><button data-hm="step" data-v="1" aria-label="Day after" ${date >= hmShift(today, 14) ? 'disabled' : ''}>›</button></div>
+    <h1>${hmHead(date)}</h1><div class="card warn" id="hmSaved" role="status" hidden></div>
+    ${HM.setup.clientId ? `<div class="tiles">${hmTiles(date)}</div>` : `<section class="card" style="margin-bottom:14px"><h2>Start with your file</h2><p class="sub" style="margin-top:4px">It brings your targets, usual foods, checklist and past days. No file? Fill in Settings at the bottom instead.</p><label for="sFile0">Load a file<input class="in" type="file" id="sFile0" accept=".json,application/json" style="padding:10px"></label><p class="sub" id="sFileMsg0" role="status"></p></section>`}
+    <div class="cols"><div><section class="card" id="hm-food">${hmFood(date)}</section><section class="card" id="hm-work">${hmWork(date)}</section></div>
+    <div><section class="card" id="hm-list">${HM.panel === 'list' ? hmListEditor() : hmListHtml(date)}</section><section class="card" id="hm-prog">${hmProgress(date)}</section>${hmSettings()}</div></div>`}
+    </div><div class="msg" id="hmMsg" role="status" hidden></div></div>`;
+  document.body.style.background = '#121314';
+  hmDraw(); hmSavedLine();
+  window.scrollTo(0, top ? 0 : y);
+}
+async function renderHome(){
+  if(!HM.days && !HM.old){
+    try{ HM.unsent = JSON.parse(hmLocal.get(HM_UNSENT) || '[]'); }catch(e){ HM.unsent = []; }
+    await hmLoad();
+    HM.date = HM.date || hmToday();
+  }
+  const me = !HM.old && hmMe();
+  if(me) await Promise.all([loadProgram(me.id), loadLog(me.id)]); // already here unless the name was just picked
+  hmPaint();
+  if(!HM.old) hmSend();
+}
+// Back from another app: a new day may have started, or Muse may have sent something.
+async function hmRefresh(){
+  const typing = HM.form || HM.workout || HM.panel || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(typing || HM.sending || !HM.days) return;
+  const wasToday = HM.seen === HM.date;
+  try{ await hmLoad(); }catch(e){ return; }
+  if(!HM.open || HM.form || HM.workout || HM.panel) return;
+  if(wasToday) HM.date = hmToday();
+  HM.seen = hmToday();
+  hmPaint();
+}
+function hmReset(){
+  hmLocal.set(HM_SIGNIN, null);
+  Object.assign(HM, {open:false, old:false, setup:null, days:null, date:null, draft:{}, form:null, workout:null, panel:null, failed:false, settingsOpen:false});
+}
+const hmMonthEnd = s => { const d = hmDate(s); return localISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); };
+function hmGoDay(d){ HM.date = d; HM.seen = hmToday(); HM.form = null; HM.workout = null; HM.draft = {}; hmPaint(true); }
+const hmRead = id => { const v = parseFloat(String(HM.draft[id] ?? '').replace(/,/g, '')); return isFinite(v) && v >= 0 ? v : 0; };
+
+const HM_DO = {
+  go: b => document.getElementById('hm-' + b.dataset.v).scrollIntoView({block:'start'}),
+  step: b => hmGoDay(hmShift(HM.date, Number(b.dataset.v))),
+  today: () => hmGoDay(hmToday()),
+  day: b => hmGoDay(b.dataset.v),
+  clients: () => { HM.open = false; document.body.style.background = ''; render().then(() => window.scrollTo(0, 0)); },
+  signOut: b => {
+    const drafts = Object.keys(savedDraftEdits()).length;
+    if((HM.unsent.length || drafts) && !b.dataset.sure){ b.dataset.sure = '1'; b.textContent = 'Tap again to sign out'; hmFlash(HM.unsent.length ? 'Unsent changes stay on this device until you sign in again.' : 'Plan edits you have not approved will be erased.'); return; }
+    if(drafts) storeDraftEdits({});
+    document.body.style.background = '';
+    resetSession(); render();
+  },
+  resend: () => hmSend(),
+  type: b => { hmSave({date: HM.date, type: b.dataset.v}); hmPaint(); },
+  allUsuals: () => { HM.allUsuals = !HM.allUsuals; hmPaint(); },
+  usual: b => {
+    const u = HM.setup.usuals[b.dataset.v];
+    hmSave({date: HM.date, add: [{id: hmId(), n: u[0], k: u[1], p: u[2], c: u[3], f: u[4]}]});
+    hmPaint(); hmFlash(`Added ${u[0]}.`);
+  },
+  newFood: () => { HM.form = 'new'; HM.draft = {}; hmPaint(); document.getElementById('fn').focus(); },
+  editFood: b => {
+    const f = (hmDay(HM.date).food || []).find(x => x.id === b.dataset.v);
+    HM.form = f.id; HM.draft = {fn: f.n, fk: f.k, fp: f.p, fc: f.c, ff: f.f};
+    hmPaint(); document.getElementById('hmFoodForm').scrollIntoView({block:'center'});
+  },
+  closeForm: () => { HM.form = null; HM.draft = {}; hmPaint(); },
+  dropFood: b => { const f = hmDay(HM.date).food.find(x => x.id === b.dataset.v); if(HM.form === f.id) HM.form = null; hmSave({date: HM.date, remove: [f.id]}); hmPaint(); hmFlash(`Removed ${f.n}.`); },
+  tick: b => { hmSave({date: HM.date, tick: {[b.dataset.v]: b.getAttribute('aria-checked') !== 'true'}}); hmPaint(); },
+  openWork: () => { const s = hmSession(HM.date) || {}; HM.workout = {title: s.dayTitle || '', actuals: {...s.actuals}, effort: s.effort || null, pain: !!s.painFlag, comment: s.comment || ''}; hmPaint(); },
+  closeWork: () => { HM.workout = null; hmPaint(); },
+  effort: b => { const n = Number(b.dataset.v); HM.workout.effort = HM.workout.effort === n ? null : n; hmPaint(); },
+  useLast: b => { HM.workout.actuals[b.dataset.v] = b.dataset.t; hmPaint(); },
+  saveWork: async b => {
+    const me = hmMe(), date = HM.date, plan = hmPlan(date), w = HM.workout, title = hmHasPlan(plan) ? plan.title : w.title.trim();
+    if(!title && !hmHasPlan(plan)){ hmFlash('Say what you did first.'); return; }
+    const ok = await saveWith(b, () => updateLog(me.id, fresh => {
+      const prior = fresh.sessions.find(s => s.date === date) || {feel:null, sleep:null, readiness:null, noteForCoach:'', noteUrgency:'routine', noteSeenAt:null, coachReply:''};
+      const actuals = Object.fromEntries(Object.entries(w.actuals).filter(([, t]) => t.trim()).map(([k, t]) => [k, t.trim()]));
+      fresh.sessions = fresh.sessions.filter(s => s.date !== date);
+      fresh.sessions.push({...prior, date, day: plan.abbr, dayTitle: title, effort: w.effort, completed: !!b.dataset.v, comment: w.comment.trim(), actuals, painFlag: w.pain, loggedAt: new Date().toISOString()});
+    }));
+    if(!ok) return;
+    HM.workout = null; hmPaint(); hmFlash('Workout saved.');
+  },
+  chart: b => { HM.chart = b.dataset.v; hmPaint(); },
+  weigh: () => {
+    const v = hmRead('weigh');
+    if(!(v >= 50 && v <= 600)){ hmFlash('Type a weight in pounds.'); return; }
+    HM.draft.weigh = ''; hmSave({date: HM.date, weight: v}); hmPaint(); hmFlash('Weight saved.');
+  },
+  editList: () => { const l = hmList(HM.date); HM.panel = 'list'; HM.listEdit = {list: l, name: l.name, start: l.from || l.start, end: l.end, items: l.items.map(i => ({...i}))}; hmPaint(); },
+  newList: () => {
+    const last = [...HM.setup.lists].sort((a, b) => a.end < b.end ? 1 : -1)[0], start = HM.date > hmToday() ? HM.date : hmToday();
+    HM.panel = 'list'; HM.listEdit = {list: null, name: last ? last.name : 'Daily checklist', start, end: hmMonthEnd(start), items: last ? last.items.map(i => ({...i})) : [{id: hmId(), text: ''}]};
+    hmPaint();
+  },
+  span: b => {
+    const e = HM.listEdit, today = hmToday();
+    if(b.dataset.v === 'next'){ const s = hmShift(hmMonthEnd(today), 1); if(e.list && e.list.start <= today){ e.end = hmMonthEnd(s); } else { e.start = s; e.end = hmMonthEnd(s); } }
+    else e.end = b.dataset.v === '30' ? hmShift(e.list ? today : e.start, 29) : hmMonthEnd(today);
+    hmPaint();
+  },
+  addItem: () => { HM.listEdit.items.push({id: hmId(), text: ''}); hmPaint(); document.getElementById('le-' + (HM.listEdit.items.length - 1)).focus(); },
+  dropItem: b => { const [x] = HM.listEdit.items.splice(Number(b.dataset.v), 1); if(x.text.trim()) HM.setup.ideas = [...(HM.setup.ideas || []).filter(t => hmPlain(t) !== hmPlain(x.text)), x.text.trim()]; hmPaint(); },
+  idea: b => { const e = HM.listEdit; e.items = e.items.filter(i => i.text.trim()); e.items.push({id: hmId(), text: b.dataset.t}); hmPaint(); },
+  closePanel: () => { HM.panel = null; hmPaint(); },
+  saveList: async b => {
+    const e = HM.listEdit, items = e.items.map(i => ({id: i.id, text: i.text.trim()})).filter(i => i.text), start = e.start && hmListStart(e.list, e.start).start;
+    if(!items.length) return hmFlash('Add at least one item.');
+    if(!e.start || !e.end || e.end < start || e.end < hmToday()) return hmFlash('The last day has to be today or later, and after the first day.');
+    if(hmGap(e.start, e.end) > 366) return hmFlash('Keep a list to a year or less.');
+    const clash = HM.setup.lists.find(l => l.id !== e.list?.id && l.start <= e.end && l.end >= start && !(e.list && l.id === e.list.id));
+    if(clash) return hmFlash(`Those dates overlap "${clash.name}", ${hmFmt(clash.start)} to ${hmFmt(clash.end)}.`);
+    if(!await saveWith(b, () => hmSaveSetup(s => hmChangeList(s, e.list, e.name.trim() || 'Daily checklist', e.start, e.end, items)))) return;
+    HM.panel = null; hmPaint(); hmFlash('List saved.');
+  },
+  saveSettings: async b => {
+    const root = document.getElementById('hmSettings'), v = id => parseFloat(root.querySelector('#' + id).value.replace(/,/g, '')) || 0;
+    const targets = Object.fromEntries(HM_TYPES.map(([k]) => [k, Object.fromEntries(HM_MACROS.map(m => [m[0], v(`t-${k}-${m[0]}`)]))])), clientId = root.querySelector('#sClient').value;
+    if(!await saveWith(b, () => hmSaveSetup(s => { s.targets = targets; s.clientId = clientId; }))) return;
+    await renderHome(); hmFlash('Saved.');
+  },
+  dropUsual: async b => {
+    const gone = JSON.stringify(HM.setup.usuals[b.dataset.v]);
+    b.disabled = true;
+    try{ await hmSaveSetup(s => { const i = s.usuals.findIndex(u => JSON.stringify(u) === gone); if(i >= 0) s.usuals.splice(i, 1); }); hmPaint(); hmFlash('Removed.'); }
+    catch(e){ b.disabled = false; hmFlash('Not removed, try again.'); }
+  },
+  copyMuse: async b => {
+    const rules = document.getElementById('sRules').value.trim();
+    HM.setup.rules = rules;
+    try{ await navigator.clipboard.writeText(hmMuseText()); b.textContent = 'Copied ✓ Paste it into Muse'; }
+    catch(e){ b.textContent = 'Could not copy, try again'; return; }
+    hmSaveSetup(s => { s.rules = rules; }).catch(() => hmFlash('Copied, but your counting notes were not saved.'));
+  },
+  download: async b => {
+    await saveWith(b, async () => {
+      const mine = await hmEverything(), a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(mine, null, 1)], {type:'application/json'}));
+      a.href = url; a.download = `my-home-${hmToday()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }, 'Not downloaded, try again');
+  }
+};
+async function hmEverything(){
+  const data = await withRetry(() => callBackend({action:'home', since:'', token: sessionToken}), 2);
+  if(data && data.error === 'unknown action') return null; // the sheet still has the older code
+  if(!data || data.error) throw new Error('My home could not be read');
+  return {setup: data.setup, days: data.days};
+}
+async function hmLoadFile(file, spot){
+  const say = t => { const el = document.getElementById(spot); if(el) el.textContent = t; };
+  let got;
+  try{ got = JSON.parse(await file.text()); if(got.myHome) got = got.myHome; }catch(e){ return say("That isn't a home file."); }
+  if(!got || typeof got.days !== 'object' || !got.days) return say("That isn't a home file.");
+  say('Loading…');
+  try{
+    const data = await callBackend({action:'homeLoad', setup: got.setup, days: got.days, token: sessionToken});
+    if(!data || !data.ok) return say(data && data.error ? `Not loaded: ${data.error}` : 'Not loaded, try again.');
+    await hmLoad(); await renderHome();
+    window.scrollTo(0, 0);
+    hmFlash(`Loaded ${data.added} ${data.added === 1 ? 'day' : 'days'}${data.setup ? ' and your settings' : '. Your settings stayed as they were'}.`);
+  }catch(e){ console.error(e); say('Not loaded, try again.'); }
+}
+document.addEventListener('click', e => {
+  const b = HM.open && e.target.closest('.hm [data-hm]');
+  if(!b || b.disabled) return;
+  const was = b.dataset.hm + '|' + (b.dataset.v || '');
+  Promise.resolve(HM_DO[b.dataset.hm](b)).then(() => {
+    // Repainting replaces the button that was tapped, so put keyboard focus back on it.
+    if(document.activeElement === document.body) [...document.querySelectorAll('.hm [data-hm]')].find(x => x.dataset.hm + '|' + (x.dataset.v || '') === was)?.focus({preventScroll:true});
+  });
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(!HM.open || !t.closest('.hm')) return;
+  if(t.dataset.ex) HM.workout.actuals[t.dataset.ex] = t.value;
+  else if(t.id === 'wTitle') HM.workout.title = t.value;
+  else if(t.id === 'wNote') HM.workout.comment = t.value;
+  else if(t.id === 'wPain') HM.workout.pain = t.checked;
+  else if(t.dataset.item) HM.listEdit.items[t.dataset.item].text = t.value;
+  else if(t.id === 'leName') HM.listEdit.name = t.value;
+  else if(t.id === 'leStart') HM.listEdit.start = t.value;
+  else if(t.id === 'leEnd') HM.listEdit.end = t.value;
+  else if(t.id === 'hmLift'){ HM.lift = t.value; hmPaint(); }
+  else if(/^(fn|f[kpcf]|weigh|sRules)$/.test(t.id)) HM.draft[t.id] = t.value;
+  else if(t.id === 'fkeep') HM.draft.fkeep = t.checked;
+});
+document.addEventListener('change', e => { if(HM.open && /^sFile0?$/.test(e.target.id) && e.target.files[0]) hmLoadFile(e.target.files[0], e.target.id.replace('sFile', 'sFileMsg')); });
+document.addEventListener('submit', e => {
+  if(e.target.id !== 'hmFoodForm') return;
+  e.preventDefault();
+  const d = HM.draft, name = (d.fn || '').trim(), v = HM_MACROS.map(m => hmRead('f' + m[0])), editing = HM.form !== 'new';
+  if(!name) return hmFlash('Give it a name.');
+  if(v[0] > 10000 || v.slice(1).some(x => x > 2000)) return hmFlash('One of those numbers looks too big.');
+  hmSave({date: HM.date, add: [{id: editing ? HM.form : hmId(), n: name.slice(0, 160), k: v[0], p: v[1], c: v[2], f: v[3]}]});
+  if(!editing && d.fkeep) hmSaveSetup(s => { s.usuals = s.usuals.filter(u => hmPlain(u[0]) !== hmPlain(name)).concat([[name.slice(0, 160), ...v]]); }).then(() => { if(HM.open && !HM.form) hmPaint(); }).catch(() => hmFlash('Added, but not saved as a usual. Try again.'));
+  HM.form = null; HM.draft = {}; hmPaint(); hmFlash(editing ? 'Changed.' : `Added ${name}.`);
+});
+window.addEventListener('online', () => { if(HM.open) hmSend(); });
+window.addEventListener('resize', () => { if(HM.open) hmDraw(); });
 
 /* ---------- Drafts to approve ----------
    A link ending in #draft=... carries a proposed plan. The part after # never
@@ -981,6 +1606,7 @@ function wireDraftEditing(root, draft, program){
 
 function resetSession(){
   sessionToken = null;
+  hmReset();
   Object.assign(state, {role:null, selectedClientId:null, activeTab:'week', weekOffset:0, openDay:null, pastWeekView:null, clients:[], drafts:null, draftKey:'', logCache:{}, programCache:{}, dirtyWeeks:{}, settingsLoaded:false, lastSeenLoaded:false, coachPinError:'', loginError:''});
 }
 
@@ -988,9 +1614,11 @@ async function render(){
   try{ await renderScreen(); }
   catch(e){
     if(e instanceof SignInError){
+      const wasCoach = state.role === 'coach';
+      document.body.style.background = '';
       resetSession();
-      state.role = 'client';
-      state.loginError = 'Please sign in again.';
+      state.role = wasCoach ? 'coach-pending' : 'client';
+      state[wasCoach ? 'coachPinError' : 'loginError'] = 'Please sign in again.';
       return render();
     }
     console.error(e);
@@ -1070,6 +1698,7 @@ async function renderScreen(){
           <form id="coachPinForm" style="max-width:240px; margin:20px auto 0;" onsubmit="return false;">
             <input id="coachPinInput" type="password" autocomplete="current-password" style="width:100%; padding:10px; border:1.5px solid var(--ink); border-radius:var(--radius); font-family:var(--font-mono); font-size:16px; text-align:center; letter-spacing:3px; margin-bottom:10px;" placeholder="••••">
             ${state.coachPinError ? `<div style="color:var(--clay); font-family:var(--font-mono); font-size:12px; margin-bottom:10px;">${state.coachPinError}</div>` : ''}
+            <label style="display:flex; gap:8px; align-items:center; justify-content:center; font-size:14px; color:var(--ink-soft); margin-bottom:12px;"><input type="checkbox" id="coachStay" style="width:20px; height:20px;"> Keep me signed in on this device</label>
             <button type="button" id="coachPinSubmit" class="btn primary" style="width:100%;">Enter</button>
           </form>
         </div>
@@ -1079,8 +1708,9 @@ async function renderScreen(){
       const btn = root.querySelector('#coachPinSubmit');
       if(btn.disabled) return;
       btn.disabled = true; btn.textContent = 'Signing in…';
+      const stay = root.querySelector('#coachStay').checked;
       const result = await signIn('coach', '', root.querySelector('#coachPinInput').value.trim());
-      if(result.token){ sessionToken = result.token; state.role = 'coach'; state.coachPinError = ''; }
+      if(result.token){ sessionToken = result.token; state.role = 'coach'; state.coachPinError = ''; if(stay) hmLocal.set(HM_SIGNIN, result.token); }
       else state.coachPinError = result.message;
       render();
     };
@@ -1135,6 +1765,9 @@ async function renderScreen(){
     return;
   }
 
+  if(state.role === 'coach' && (state.draft || state.draftError) && HM.open){ HM.open = false; document.body.style.background = ''; }
+  if(state.role === 'coach' && HM.open) return renderHome();
+
   if(!state.clients.length) state.clients = await loadClients();
 
   if(state.role === 'coach' && !state.selectedClientId && state.clients.length){
@@ -1168,6 +1801,7 @@ async function renderScreen(){
         <div class="brand"><span class="mark">Built to Endure</span><span class="tag">Training Log</span></div>
         <div style="display:flex; align-items:center; gap:12px;">
           <span style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft);">${state.role==='coach' ? 'Coach view' : (client ? client.name : '')}</span>
+          ${state.role==='coach' ? '<button class="btn primary small" id="homeBtn">My home</button>' : ''}
           <button class="btn ghost small" id="signOutBtn">Sign out</button>
         </div>
       </header>
@@ -1717,6 +2351,8 @@ function wireEvents(client, program, weekKey, log){
     resetSession();
     render();
   };
+  const homeBtn = root.querySelector('#homeBtn');
+  if(homeBtn) homeBtn.onclick = ()=>{ HM.open = true; HM.days = null; HM.date = HM.seen = localISODate(new Date()); homeBtn.textContent = 'Loading…'; render().then(()=>window.scrollTo(0,0)); };
   const back = root.querySelector('#backBtn');
   if(back) back.onclick = ()=>{ state.role=null; render(); };
 
@@ -2140,6 +2776,7 @@ document.addEventListener('focusin', (e)=>{
 
 // Coming back to the app from Muse: show a plan that arrived meanwhile, unless something is being edited.
 document.addEventListener('visibilitychange', async ()=>{
+  if(!document.hidden && HM.open) return hmRefresh();
   if(document.hidden || state.role !== 'coach' || state.draft || state.showAddClient || state.editingClientId) return;
   const before = JSON.stringify((state.drafts||[]).map(d=>d.id));
   await loadDrafts().catch(()=>{});
@@ -2148,6 +2785,9 @@ document.addEventListener('visibilitychange', async ()=>{
   if(!editing && !reading && JSON.stringify((state.drafts||[]).map(d=>d.id)) !== before) render();
 });
 window.addEventListener('hashchange', ()=>readDraftLink().then(render));
+// "Keep me signed in": open straight to the coach's home on this device.
+sessionToken = hmLocal.get(HM_SIGNIN);
+if(sessionToken){ state.role = 'coach'; HM.open = true; HM.date = HM.seen = localISODate(new Date()); }
 readDraftLink().then(render);
 </script>
 </body>
