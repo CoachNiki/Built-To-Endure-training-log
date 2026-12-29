@@ -261,6 +261,9 @@ input,textarea{scroll-margin-top:90px;scroll-margin-bottom:140px;}
 .hm .hit{display:grid;gap:2px;width:100%;text-align:left;border-top:1px solid var(--line);padding:10px 0;min-height:52px;overflow-wrap:anywhere}
 .hm .hit b{font-weight:600}
 .hm .sub a{color:#8db8ff}
+.hm .wa{padding:2px 0 14px 56px}
+.hm .oz{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.hm .oz button{min-height:46px;border-radius:14px;background:var(--track);font-size:16px;font-weight:600}
 @media(min-width:860px){.hm .cols{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 </head>
@@ -802,10 +805,46 @@ function hmTicks(date){
   if(work && hmSession(date)?.completed) auto[work.id] = true;
   const goal = hmTarget(date).p;
   if(food && goal && hmTotals(date)[1] >= goal - 10) auto[food.id] = true;
+  const water = hmWater(date), full = water && water.oz >= water.goal;
   return list.items.map(i => {
     const own = (day.tick || {})[i.id];
+    if(full && i.id === water.id) return true;
     return own !== undefined ? own : !!auto[i.id] || muse.includes(hmPlain(i.text));
   });
+}
+/* An item that names water and an amount, like "Water, 128 oz", adds up what you drink.
+   Each drink is its own tick on that day, "water-<tenths of an oz>-<when>": true, and
+   undoing one makes it false. The sheet already keeps ticks, two devices never
+   overwrite each other, and a saved copy holds the drinks too. */
+const HM_GALLON = 128;
+function hmWaterGoal(text){
+  const m = /\bwater\b/i.test(text) && String(text).replace(/(\d),(\d)/g, '$1$2').match(/(1\/2|½|\d+(?:\.\d+)?|\ba|\bhalf a)[\s-]*(oz|ounces?|gal|gallons?)\b/i);
+  if(!m) return 0;
+  const n = /^(half|1\/2|½)/i.test(m[1]) ? 0.5 : /^a$/i.test(m[1]) ? 1 : Number(m[1]);
+  return n * (/^g/i.test(m[2]) ? HM_GALLON : 1);
+}
+const hmWaterItem = list => list && list.items.find(i => hmWaterGoal(i.text));
+function hmDrinks(date){
+  return Object.entries(hmDay(date).tick || {}).map(([k, on]) => on && k.match(/^water-(\d+)-(\w+)$/)).filter(Boolean)
+    .map(m => ({key: m[0], oz: m[1] / 10, at: m[2]})).sort((a, b) => a.at < b.at ? -1 : 1);
+}
+function hmWater(date){
+  const item = hmWaterItem(hmList(date)), drinks = hmDrinks(date);
+  return item && {id: item.id, goal: hmWaterGoal(item.text), drinks, oz: Math.round(drinks.reduce((a, d) => a + d.oz, 0) * 10) / 10};
+}
+function hmWaterSave(date, key, on){
+  const w = hmWater(date), oz = key.split('-')[1] / 10, after = w.oz + (on ? oz : -oz), tick = {[key]: on};
+  // Once the goal is reached the water decides, so a tick made by hand is no longer needed.
+  if((hmDay(date).tick || {})[w.id] && after >= w.goal) tick[w.id] = false;
+  hmSave({date, tick});
+  hmPaint();
+}
+function hmWaterHtml(date){
+  const w = hmWater(date), left = Math.round((w.goal - w.oz) * 10) / 10, last = w.drinks.at(-1);
+  return `<div class="wa"><b>${hmNum(w.oz)} oz</b> <span class="sub">${left > 0 ? `of ${hmNum(w.goal)}, ${hmNum(left)} to go` : `of ${hmNum(w.goal)}, goal reached`}</span><div class="bar"><i style="width:${Math.min(100, w.oz / w.goal * 100)}%;background:var(--${left > 0 ? 'acc' : 'good'})"></i></div>
+    ${date > hmToday() ? '' : `<div class="oz">${[8, 16, 20, 32].map(n => `<button data-hm="drink" data-v="${n}" aria-label="Add ${n} oz of water">+${n}</button>`).join('')}</div>
+    <div class="wt">${hmField('drank', 'Another amount, oz', HM.draft.drank, 'inputmode="decimal"')}<button class="sec" data-hm="drank" style="height:46px">Add</button></div>
+    ${last ? `<button class="lk" data-hm="undrink">Undo the last ${hmNum(last.oz)} oz</button>` : ''}`}</div>`;
 }
 // A running list keeps its first day for counting ("from"), while its new version starts today.
 function hmListStart(list, start){
@@ -823,7 +862,8 @@ function hmChangeList(setup, list, name, start, end, items){
   // Whatever comes off a list stays one tap away for the next one.
   const on = items.map(i => hmPlain(i.text));
   const off = [...(setup.ideas || []), ...(old ? old.items.map(i => i.text) : [])];
-  setup.ideas = off.filter((t, i) => !on.includes(hmPlain(t)) && off.findIndex(x => hmPlain(x) === hmPlain(t)) === i).slice(0, 40);
+  const wet = items.some(i => hmWaterGoal(i.text)); // one water item is enough
+  setup.ideas = off.filter((t, i) => !(wet && hmWaterGoal(t)) && !on.includes(hmPlain(t)) && off.findIndex(x => hmPlain(x) === hmPlain(t)) === i).slice(0, 40);
 }
 
 /* ----- Workout, in the same training log the rest of the app uses ----- */
@@ -872,6 +912,8 @@ function hmTiles(date){
   const t = hmTotals(date), g = hmTarget(date), list = hmList(date), plan = hmPlan(date), s = hmSession(date), out = [];
   out.push(['food', hmNum(t[0]), g.k ? `of ${hmNum(g.k)} calories` : 'calories'], ['food', hmNum(t[1]) + ' g', g.p ? `of ${hmNum(g.p)} g protein` : 'protein']);
   if(list) out.push(['list', `${hmTicks(date).filter(Boolean).length} of ${list.items.length}`, 'on your checklist']);
+  const water = hmWater(date);
+  if(water) out.push(['list', hmNum(water.oz) + ' oz', `of ${hmNum(water.goal)} oz water`]);
   out.push(['work', s?.completed ? 'Done' : s ? 'Started' : hmHasPlan(plan) ? 'To do' : 'Rest', escapeHtml(s?.dayTitle || plan.title || 'Workout')]);
   const w = Object.keys(HM.days).filter(d => d <= date && HM.days[d].weight).sort().pop();
   if(w) out.push(['prog', hmNum(HM.days[w].weight) + ' lb', w === date ? 'Weight' : 'Weight, ' + hmFmt(w)]);
@@ -899,13 +941,14 @@ function hmListHtml(date){
     const last = [...HM.setup.lists].sort((a, b) => a.end < b.end ? 1 : -1)[0], next = HM.setup.lists.find(l => l.start > date);
     return `<h2>Daily checklist</h2><p class="sub" style="margin:6px 0 12px">${next && date <= today ? `"${escapeHtml(next.name)}" starts ${hmFmt(next.start)}.` : last && last.end < date ? `"${escapeHtml(last.name)}" ended ${hmFmt(last.end)}.` : 'No list for this day.'}</p>${date < today ? '' : `<button class="sec" data-hm="newList">${last ? 'Start the next one' : 'Make a list'}</button>`}`;
   }
-  const ticks = hmTicks(date), from = list.from || list.start, total = hmGap(from, list.end) + 1, cells = [];
+  const ticks = hmTicks(date), water = hmWaterItem(list), from = list.from || list.start, total = hmGap(from, list.end) + 1, cells = [];
   for(let i = 0; i < Math.min(total, 120); i++){
     const d = hmShift(from, i), on = hmTicks(d), n = on.filter(Boolean).length;
     cells.push(`<button data-hm="day" data-v="${d}" ${d > today ? 'disabled' : ''} class="${d > today || !n ? '' : n === on.length ? 'f' : 'p'}${d === date ? ' t' : ''}" aria-label="${hmFmt(d)}, ${n} of ${on.length} done">${hmDate(d).getDate()}</button>`);
   }
   return `<div class="hd"><h2>${escapeHtml(list.name)}</h2><span class="sub">${ticks.filter(Boolean).length} of ${ticks.length} done</span></div><p class="sub">Day ${hmGap(from, date) + 1} of ${total}, through ${hmFmt(list.end)}</p>
-    <div style="margin-top:10px">${list.items.map((x, i) => `<button class="hb" role="checkbox" aria-checked="${ticks[i]}" data-hm="tick" data-v="${escapeAttr(x.id)}" ${date > today ? 'disabled' : ''}><i>${HM_TICK}</i><span>${escapeHtml(x.text)}</span></button>`).join('')}</div>
+    <div style="margin-top:10px">${list.items.map((x, i) => `<button class="hb" role="checkbox" aria-checked="${ticks[i]}" data-hm="tick" data-v="${escapeAttr(x.id)}" ${date > today ? 'disabled' : ''}><i>${HM_TICK}</i><span>${escapeHtml(x.text)}</span></button>${x === water ? hmWaterHtml(date) : ''}`).join('')}</div>
+    ${date === today && !HM.setup.lists.some(hmWaterItem) ? `<button class="sec wide" data-hm="addWater">Add water, ${HM_GALLON} oz a day</button>` : ''}
     <div class="days">${cells.join('')}</div><p class="sub" style="margin-top:8px">Blue is a full day. Yellow is part of one.</p>
     <button class="sec wide" data-hm="editList">Change this list or its dates</button>`;
 }
@@ -1145,6 +1188,7 @@ function hmListEditor(){
     <div class="pick"><button data-hm="span" data-v="month">Rest of this month</button><button data-hm="span" data-v="next">Next month</button><button data-hm="span" data-v="30">30 days</button></div>
     <h3>Items</h3>${e.items.map((x, i) => `<div class="li"><input class="in" id="le-${i}" data-item="${i}" autocomplete="off" aria-label="Item ${i + 1}" value="${escapeAttr(x.text)}"><button data-hm="dropItem" data-v="${i}" aria-label="Remove ${escapeAttr(x.text || 'item')}">×</button></div>`).join('')}
     <button class="sec wide" data-hm="addItem">Add an item</button>
+    <p class="sub" style="margin-top:12px">An item like "Water, 100 oz" adds up what you drink. Change the number to change your goal.</p>
     ${unused.length ? `<h3>Tap to add one of these</h3><div class="us">${unused.map(t => `<button data-hm="idea" data-t="${escapeAttr(t)}">${escapeHtml(t)}</button>`).join('')}</div>` : ''}
     <p class="sub" style="margin-top:12px">Changes start today. Past days keep the list and ticks they had.</p>
     <button class="pri" data-hm="saveList">Save list</button><button class="sec wide" data-hm="closePanel">Cancel</button>`;
@@ -1278,7 +1322,23 @@ const HM_DO = {
   },
   closeForm: () => { HM.form = null; HM.draft = {}; hmPaint(); },
   dropFood: b => { const f = hmDay(HM.date).food.find(x => x.id === b.dataset.v); if(HM.form === f.id) HM.form = null; hmSave({date: HM.date, remove: [f.id]}); hmPaint(); hmFlash(`Removed ${f.n}.`); },
-  tick: b => { hmSave({date: HM.date, tick: {[b.dataset.v]: b.getAttribute('aria-checked') !== 'true'}}); hmPaint(); },
+  tick: b => {
+    const w = hmWater(HM.date);
+    if(w && w.id === b.dataset.v && w.oz >= w.goal) return hmFlash('Goal reached. Undo a drink to change it.');
+    hmSave({date: HM.date, tick: {[b.dataset.v]: b.getAttribute('aria-checked') !== 'true'}}); hmPaint();
+  },
+  drink: b => { hmWaterSave(HM.date, `water-${Math.round(b.dataset.v * 10)}-${hmId()}`, true); hmFlash(`Added ${b.dataset.v} oz.`); },
+  drank: () => {
+    const v = Math.round(hmRead('drank') * 10) / 10;
+    if(!(v > 0 && v <= 300)) return hmFlash('Type how many ounces, up to 300.');
+    HM.draft.drank = ''; hmWaterSave(HM.date, `water-${Math.round(v * 10)}-${hmId()}`, true); hmFlash(`Added ${hmNum(v)} oz.`);
+  },
+  undrink: () => { const d = hmDrinks(HM.date).at(-1); if(d){ hmWaterSave(HM.date, d.key, false); hmFlash(`Took off ${hmNum(d.oz)} oz.`); } },
+  addWater: async b => {
+    const l = hmList(hmToday()), items = [...l.items.map(i => ({...i})), {id: hmId(), text: `Water, ${HM_GALLON} oz`}];
+    if(!await saveWith(b, () => hmSaveSetup(s => hmChangeList(s, l, l.name, l.from || l.start, l.end, items)))) return;
+    hmPaint(); hmFlash('Water added to your list.');
+  },
   openWork: () => { const s = hmSession(HM.date) || {}; HM.workout = {title: s.dayTitle || '', actuals: {...s.actuals}, effort: s.effort || null, pain: !!s.painFlag, comment: s.comment || ''}; hmPaint(); },
   closeWork: () => { HM.workout = null; hmPaint(); },
   effort: b => { const n = Number(b.dataset.v); HM.workout.effort = HM.workout.effort === n ? null : n; hmPaint(); },
@@ -1394,7 +1454,7 @@ document.addEventListener('input', e => {
   else if(t.id === 'leStart') HM.listEdit.start = t.value;
   else if(t.id === 'leEnd') HM.listEdit.end = t.value;
   else if(t.id === 'hmLift'){ HM.lift = t.value; hmPaint(); }
-  else if(/^(fn|f[kpcf]|weigh|sRules)$/.test(t.id)) HM.draft[t.id] = t.value;
+  else if(/^(fn|f[kpcf]|weigh|drank|sRules)$/.test(t.id)) HM.draft[t.id] = t.value;
   else if(t.id === 'lkQ') HM.look.q = t.value;
   else if(t.id === 'lkCode') HM.look.code = t.value;
   else if(t.id === 'lkKeep') HM.look.keep = t.checked;
