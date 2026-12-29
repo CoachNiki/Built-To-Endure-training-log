@@ -1524,6 +1524,65 @@ document.addEventListener('submit', e => {
 window.addEventListener('online', () => { if(HM.open) hmSend(); });
 window.addEventListener('resize', () => { if(HM.open) hmDraw(); });
 
+/* ---------- Urgent notes for Muse ----------
+   A separate key that can only ask which urgent notes are still waiting. Off
+   until the coach turns it on, and hidden until the sheet has the newer script. */
+function urgentSetupText(){
+  return `Save these instructions. They are for watching my app for urgent client notes. Stop using the old client-list address. It's gone for good.
+
+CHECK EVERY HOUR
+Set up a check that runs every hour by itself. Also check when I say "check urgent notes". If you can't run something every hour, tell me now and tell me how often you can.
+- Make a real POST request to: ${APPS_SCRIPT_URL}
+- Content-Type: text/plain. Follow redirects.
+- Body, as valid JSON: {"action":"urgent","key":"${state.notes.key}"}
+- {"ok":true} means the check worked. "notes" lists each urgent note I haven't marked addressed: the client, the workout date, and when they left it, in UTC. Tell me times in Central time.
+
+WHEN TO ALERT ME
+- A note you haven't told me about: alert me right away with the client's name and when they left it. Tell me to open their Feedback tab.
+- A note you already told me about: stay quiet. The same client and date is the same note. If it leaves the list and comes back later, alert me again.
+- Once a day, at the first check after 8 AM Central: send one line saying the checks are running and who is still waiting. That way I know if they ever stop.
+- Any other check with nothing new: stay quiet, unless I asked you to check. Then tell me who is still waiting, or that nobody is.
+- A check that fails or gives any other reply: tell me the exact reply. Tell me once, then again when checks work. Never say there are no urgent notes unless a check worked just then.
+
+RULES
+- You only get names and dates, never what a client wrote. Don't guess what a note is about.
+- This is a different key from the one that sends plans and my day. Use each key only for its own job.
+- The key is private. Never show it to me or put it in anything you write.
+- You can't answer a note or mark it addressed. I do that in the app.
+
+Run one check now and tell me the result.`;
+}
+function renderNotesSetting(){
+  const n = state.notes, small = 'font-size:12px; color:var(--ink-soft); margin-top:8px;';
+  if(!n) return '';
+  return `
+      <hr style="border:none; border-top:1px solid var(--line); margin:24px 0;">
+      <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin-bottom:8px;">Muse alerts for urgent notes: ${n.key ? 'on' : 'off'}</label>
+      ${n.key ? `
+      <button class="btn primary" id="copyNotesBtn">Copy alert setup for Muse</button>
+      <p style="${small}">Paste it into Muse once. Muse sees the client's name and when they left the note, until you mark it addressed. It never sees what they wrote.</p>
+      <button class="btn small" id="notesTestBtn">Make a test alert</button>
+      <p style="${small}">Muse should tell you about "Test Client" at its next check. The test clears itself after 3 hours.</p>
+      <button class="btn ghost small" id="notesOffBtn">Turn this off</button>` : `
+      <p style="${small}">Turn this on and Muse can check whether a client left an urgent note. It gets the client's name and when they left it, never what they wrote. You and any client whose name starts with "Mock" are left out.</p>
+      <button class="btn primary" id="notesOnBtn">Let Muse check for urgent notes</button>`}`;
+}
+function wireNotesSetting(root){
+  const on = root.querySelector('#notesOnBtn'), off = root.querySelector('#notesOffBtn'), copy = root.querySelector('#copyNotesBtn'), test = root.querySelector('#notesTestBtn');
+  const set = (btn, turnOn, done) => async ()=>{
+    if(!await saveWith(btn, async ()=>{ state.notes = (await authed({action:'setNotes', on: turnOn}, 1)).notes; }, 'Not changed, try again')) return;
+    await render();
+    flashStatus(done);
+  };
+  if(on) on.onclick = set(on, true, 'On. Now copy the setup into Muse.');
+  if(off) off.onclick = set(off, false, 'Off. Muse can no longer check.');
+  if(test) test.onclick = async ()=>{ if(await saveWith(test, ()=>authed({action:'testNote'}, 1))) test.textContent = 'Test alert is waiting ✓'; };
+  if(copy) copy.onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(urgentSetupText()); copy.textContent = 'Copied ✓ Paste it into Muse'; }
+    catch(e){ copy.textContent = 'Could not copy, try again'; }
+  };
+}
+
 /* ---------- Drafts to approve ----------
    A link ending in #draft=... carries a proposed plan. The part after # never
    leaves the phone. Nothing is saved until the signed-in coach taps Approve.
@@ -1629,7 +1688,7 @@ function tidyDraft(draft){
 async function loadDrafts(){
   try{
     const data = await authed({action:'drafts'}, 1);
-    state.drafts = data.drafts; state.draftKey = data.key;
+    state.drafts = data.drafts; state.draftKey = data.key; state.notes = data.notes || null;
   }catch(e){ if(e instanceof SignInError) throw e; }
 }
 async function removeDraft(id){
@@ -1909,7 +1968,7 @@ function wireDraftEditing(root, draft, program){
 function resetSession(){
   sessionToken = null;
   hmReset();
-  Object.assign(state, {role:null, selectedClientId:null, activeTab:'week', weekOffset:0, openDay:null, pastWeekView:null, clients:[], drafts:null, draftKey:'', logCache:{}, programCache:{}, dirtyWeeks:{}, settingsLoaded:false, lastSeenLoaded:false, coachPinError:'', loginError:''});
+  Object.assign(state, {role:null, selectedClientId:null, activeTab:'week', weekOffset:0, openDay:null, pastWeekView:null, clients:[], drafts:null, draftKey:'', notes:null, logCache:{}, programCache:{}, dirtyWeeks:{}, settingsLoaded:false, lastSeenLoaded:false, coachPinError:'', loginError:''});
 }
 
 async function render(){
@@ -2351,6 +2410,7 @@ function renderSettingsPanel(){
       <button class="btn primary" id="copyMuseBtn">Copy setup for Muse</button>
       <p style="font-size:12px; color:var(--ink-soft); margin-top:8px;">Paste it into Muse once. Muse can then send plans here for your OK. It can't see your clients or change a plan.</p>
       <button class="btn ghost small" id="newKeyBtn">Stop the old key and make a new one</button>` : ''}
+      ${renderNotesSetting()}
       <hr style="border:none; border-top:1px solid var(--line); margin:24px 0;">
       <label style="font-family:var(--font-mono); font-size:11px; text-transform:uppercase; color:var(--ink-soft); display:block; margin-bottom:8px;">Backup</label>
       <button class="btn" id="exportDataBtn">Export All Data (.json)</button>
@@ -2713,6 +2773,7 @@ function wireEvents(client, program, weekKey, log){
     try{ await navigator.clipboard.writeText(museSetupText()); copyMuseBtn.textContent = 'Copied ✓ Paste it into Muse'; }
     catch(e){ copyMuseBtn.textContent = 'Could not copy, try again'; }
   };
+  wireNotesSetting(root);
   const newKeyBtn = root.querySelector('#newKeyBtn');
   if(newKeyBtn) newKeyBtn.onclick = async ()=>{
     if(!await saveWith(newKeyBtn, async ()=>{ state.draftKey = (await authed({action:'newDraftKey'}, 1)).key; }, 'Not replaced, try again')) return;
