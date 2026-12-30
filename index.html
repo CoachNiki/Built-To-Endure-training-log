@@ -1072,6 +1072,27 @@ function hmBasics(){
 }
 const hmStem = w => w.length > 3 ? w.replace(/([^aeiou])ies$/, '$1y').replace(/(oes|ches|shes)$/, m => m.slice(0, -2)).replace(/([^s])s$/, '$1') : w;
 const hmWords = t => (String(t).toLowerCase().match(/[a-z0-9]+/g) || []).map(hmStem);
+// "88/12" or "8812" means 88% lean. USDA refuses any search with a slash in it, so only plain words go out.
+const hmLean = q => { const m = [...String(q).matchAll(/\b(\d{2})\s*[\/-]?\s*(\d{1,2})\b/g)].find(x => +x[1] >= 70 && +x[1] + +x[2] === 100); return m ? {pct: +m[1], said: m[0]} : null; };
+function hmPlainQuery(q){
+  const lean = hmLean(q);
+  return (lean ? q.replace(lean.said, ` ${lean.pct}% lean `) : q).replace(/[\u2018\u2019]/g, "'").replace(/[^\p{L}\p{N}%&'. ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+/* USDA lists ground beef at 85% and 90% lean but not, say, 88%. The numbers run in a
+   straight line between the two, so the missing one is worked out and marked as an estimate. */
+async function hmLeanBeef(q){
+  const lean = hmLean(q);
+  if(!lean || !/beef|burger/i.test(q)) return [];
+  const forms = {};
+  (await hmBasics()).forEach(x => { const m = x[0].match(/^Beef, ground, (\d+)% lean meat \/ \d+% fat, (.+)$/); if(m) (forms[m[2]] = forms[m[2]] || []).push([+m[1], x]); });
+  return Object.entries(forms).map(([form, list]) => {
+    list.sort((a, b) => a[0] - b[0]);
+    const lo = list.filter(x => x[0] <= lean.pct).pop(), hi = list.find(x => x[0] >= lean.pct);
+    if(!lo || !hi || lo === hi) return null; // a real entry, or none to work from
+    const t = (lean.pct - lo[0]) / (hi[0] - lo[0]), at = i => Math.round((lo[1][i] + (hi[1][i] - lo[1][i]) * t) * 10) / 10;
+    return {n: `Beef, ground, ${lean.pct}% lean, ${form} (estimate)`, brand: '', per: {k: Math.round(at(1)), p: at(2), c: at(3), f: at(4)}, units: [['oz', 28.35], ['g', 1]]};
+  }).filter(Boolean).filter(f => !/cook/i.test(q) || !/raw/.test(f.n)).sort((a, b) => /raw/.test(b.n) - /raw/.test(a.n));
+}
 async function hmFromBasics(query){
   const want = hmWords(query.replace(/\boatmeal\b/i, 'oats cooked')).filter(w => !/^(of|the|and|with|a|in)$/.test(w)), hits = [];
   if(!want.length) return [];
@@ -1115,7 +1136,11 @@ async function hmByCode(raw){
   }catch(e){ if(down || !(e.busy || e.key)) throw e; return null; }
 }
 async function hmByName(query){
-  const basics = hmFromBasics(query).catch(e => { console.error(e); return []; });
+  const lean = await hmLeanBeef(query).catch(() => []);
+  query = hmPlainQuery(query);
+  // No list entry says "88% lean", so the basics are asked for ground beef and the estimate goes on top.
+  const basics = hmFromBasics(lean.length ? query.replace(/\d+% lean/, '') : query).catch(e => { console.error(e); return []; }).then(x => [...lean, ...x].slice(0, 20));
+  if(!query) return {foods: [], note: ''};
   let data;
   try{ data = await hmUsda(query, 50); }
   catch(e){
@@ -1128,7 +1153,7 @@ async function hmByName(query){
   const foods = ((data && data.foods) || []).map(hmFromUsda).filter(f => f && !seen.has(f.n + f.brand + Math.round(f.per.k)) && seen.add(f.n + f.brand + Math.round(f.per.k)));
   const score = f => { const t = (f.n + ' ' + f.brand).toLowerCase(); return words.filter(w => !t.includes(w)).length * 10 - (f.plain ? 1 : 0); };
   const best = foods.map((f, i) => [score(f), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 20).map(x => x[2]);
-  return {foods: best.length ? best : await basics, note: ''};
+  return {foods: best.length ? [...lean, ...best].slice(0, 20) : await basics, note: ''};
 }
 const hmWhy = e => e.busy ? "The shared free searches are used up for now. Your own free key fixes that: it's in Settings below. Or type it in." : e.key ? 'The USDA key in Settings was refused. Check it, or clear it.' : "Couldn't reach the food database. You can still type it in.";
 function hmAmount(food, unit, count){
