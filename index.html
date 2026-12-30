@@ -1011,12 +1011,12 @@ function hmDraw(hi){
 /* ----- Looking up foods -----
    Two free databases: USDA FoodData Central, and Open Food Facts for barcodes.
    Only the words or barcode go out, never anything from the log. If one is down
-   or slow, usual foods and typed numbers still work. */
+   or slow, the app's own list, usual foods and typed numbers still work. */
 const HM_FOOD_KEY = 'DEMO_KEY'; // USDA's shared key: about 10 searches an hour. Your own goes in Settings.
-async function hmFetch(url){
-  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 9000);
+async function hmFetch(url, opts, ms){
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms || 9000);
   try{
-    const res = await fetch(url, {signal: stop.signal, referrerPolicy: 'no-referrer'});
+    const res = await fetch(url, {signal: stop.signal, referrerPolicy: 'no-referrer', ...opts});
     if(res.status === 404) return null;
     if(res.status === 429) throw Object.assign(new Error('Too many searches'), {busy: true});
     if(res.status === 403) throw Object.assign(new Error('Key refused'), {key: true});
@@ -1053,7 +1053,46 @@ function hmFromOff(x){
   if(per) units.push(...(liquid ? [['fl oz', 29.57], ['ml', 1]] : [['oz', 28.35], ['g', 1]]));
   return {n: hmTitle(x.product_name || x.product_name_en) || 'Food', brand: hmTitle(String(x.brands || '').split(',')[0]), per, units};
 }
-const hmUsda = (query, size) => hmFetch(`https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(HM.setup.foodKey || HM_FOOD_KEY)}&pageSize=${size}&query=${encodeURIComponent(query)}`);
+/* USDA sometimes turns away a good request, so a failed one is asked again the
+   other way it accepts. A used-up or refused key would only fail twice. */
+async function hmUsda(query, size){
+  const url = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(HM.setup.foodKey || HM_FOOD_KEY)}`;
+  try{ return await hmFetch(`${url}&pageSize=${size}&query=${encodeURIComponent(query)}`, {}, 6000); }
+  catch(e){
+    if(e.busy || e.key) throw e;
+    console.error(e);
+    return hmFetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query, pageSize: size})}, 6000);
+  }
+}
+/* The app's own list, foods.json: 8,789 basic foods from USDA's public SR28 tables.
+   Each is [name, calories, protein, carbs, fat for 100 g, then up to two of: measure, grams].
+   It loads with the first search and answers when USDA can't. */
+function hmBasics(){
+  return HM.basics = HM.basics || hmFetch('foods.json', {}, 15000).then(x => { if(!Array.isArray(x)) throw new Error('No food list'); return x; }).catch(e => { HM.basics = null; throw e; });
+}
+const hmStem = w => w.length > 3 ? w.replace(/([^aeiou])ies$/, '$1y').replace(/(oes|ches|shes)$/, m => m.slice(0, -2)).replace(/([^s])s$/, '$1') : w;
+const hmWords = t => (String(t).toLowerCase().match(/[a-z0-9]+/g) || []).map(hmStem);
+async function hmFromBasics(query){
+  const want = hmWords(query.replace(/\boatmeal\b/i, 'oats cooked')).filter(w => !/^(of|the|and|with|a|in)$/.test(w)), hits = [];
+  if(!want.length) return [];
+  (await hmBasics()).forEach((x, i) => {
+    const have = hmWords(x[0]);
+    let missed = 0, late = 0;
+    want.forEach(w => {
+      let at = have.indexOf(w), extra = 0;
+      if(at < 0 && w.length > 2){ at = have.findIndex(h => h.startsWith(w)); extra = 4; }
+      if(at < 0) missed++; else late += Math.min(at, 8) + extra;
+    });
+    if(missed > (want.length > 2 ? 1 : 0)) return;
+    const odd = /babyfood|infant|imitation|dehydrated|dried|powder|frozen|restaurant|fast food|school|formulated|alaska native|breaded|dry mix|leaves/i.test(x[0]) && !want.some(w => /baby|dried|powder|frozen|restaurant|fast/.test(w));
+    hits.push([missed * 100 + late * 2 + have.length * 0.5 + (odd ? 8 : 0), i, x]);
+  });
+  return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 20).map(([,, x]) => {
+    const units = [];
+    for(let i = 5; i < x.length; i += 2) units.push([x[i], x[i + 1]]);
+    return {n: x[0], brand: '', per: {k: x[1], p: x[2], c: x[3], f: x[4]}, units: [...units, ['oz', 28.35], ['g', 1]]};
+  });
+}
 // The short code on small packets is squeezed; the databases list the full one.
 function hmFullCode(code){
   if(!/^[01]\d{7}$/.test(code)) return code;
@@ -1076,10 +1115,20 @@ async function hmByCode(raw){
   }catch(e){ if(down || !(e.busy || e.key)) throw e; return null; }
 }
 async function hmByName(query){
-  const data = await hmUsda(query, 50), words = query.toLowerCase().split(/\s+/), seen = new Set();
+  const basics = hmFromBasics(query).catch(e => { console.error(e); return []; });
+  let data;
+  try{ data = await hmUsda(query, 50); }
+  catch(e){
+    const foods = await basics;
+    if(!foods.length) throw e;
+    console.error(e);
+    return {foods, note: e.key ? 'The USDA key in Settings was refused, so brand names are missing. Check it, or clear it. These are basic foods.' : e.busy ? "The shared free searches are used up, so brand names are missing. Your own free key fixes that: it's in Settings below. These are basic foods." : "USDA isn't answering, so brand names are missing right now. These are basic foods."};
+  }
+  const words = query.toLowerCase().split(/\s+/), seen = new Set();
   const foods = ((data && data.foods) || []).map(hmFromUsda).filter(f => f && !seen.has(f.n + f.brand + Math.round(f.per.k)) && seen.add(f.n + f.brand + Math.round(f.per.k)));
   const score = f => { const t = (f.n + ' ' + f.brand).toLowerCase(); return words.filter(w => !t.includes(w)).length * 10 - (f.plain ? 1 : 0); };
-  return foods.map((f, i) => [score(f), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 20).map(x => x[2]);
+  const best = foods.map((f, i) => [score(f), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 20).map(x => x[2]);
+  return {foods: best.length ? best : await basics, note: ''};
 }
 const hmWhy = e => e.busy ? "The shared free searches are used up for now. Your own free key fixes that: it's in Settings below. Or type it in." : e.key ? 'The USDA key in Settings was refused. Check it, or clear it.' : "Couldn't reach the food database. You can still type it in.";
 function hmAmount(food, unit, count){
@@ -1492,7 +1541,7 @@ document.addEventListener('submit', async e => {
     if(q.length < 2 || look.busy) return;
     look.busy = true; look.msg = ''; look.found = null;
     document.activeElement.blur(); hmPaint();
-    try{ look.found = await hmByName(q); look.msg = look.found.length ? '' : 'Nothing found. Try fewer words, or type it in.'; }
+    try{ const got = await hmByName(q); look.found = got.foods; look.msg = got.foods.length ? got.note : 'Nothing found. Try fewer words, or type it in.'; }
     catch(err){ console.error(err); look.msg = hmWhy(err); }
     look.busy = false;
     if(HM.look === look) hmPaint();
